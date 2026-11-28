@@ -4,6 +4,7 @@ using DeutschTrainer.Core;
 using Microsoft.EntityFrameworkCore;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.ReplyMarkups;
 
@@ -23,20 +24,29 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             var parts = q.Data?.Split(':') ?? [];
             if (parts.Length != 2 || parts[1] != u.PromptToken || u.ActiveCardId == null)
             { await bot.AnswerCallbackQuery(q.Id, "This card is no longer active. Use /review.", cancellationToken: ct); return; }
+            var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
+            if (prompt != null && q.Message!.Id != prompt.MessageId)
+            { await bot.AnswerCallbackQuery(q.Id, "This card is no longer active. Use /review.", cancellationToken: ct); return; }
+            // Recover the currently clicked card when upgrading from v0.1.
+            if (prompt == null)
+                await SavePrompt(u.Id, q.Message!.Id, q.Message.Audio != null, false, ct);
             await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
             var c = await db.Cards.FindAsync([u.ActiveCardId], ct); if (c == null) return;
             switch (parts[0])
             {
                 case "reveal": await Reveal(u, c, ct); break;
+                case "details":
+                    if (u.Revealed) await Present(u, c, prompt?.Slow ?? false, ct, fullNotes: true);
+                    break;
                 case "normal": case "slow":
-                    if (u.Revealed || u.ActiveMode != Exercise.Speaking) await Play(u.Id, c.German, parts[0] == "slow", ct);
+                    if (u.Revealed || u.ActiveMode != Exercise.Speaking)
+                        await Present(u, c, parts[0] == "slow", ct);
                     break;
                 case "1": case "2": case "3": case "4":
                     var p = await study.Rate(u, parts[1], (Rating)int.Parse(parts[0]), ct);
                     if (p != null)
                     {
-                        var local = Study.LocalNow(u, DateTime.SpecifyKind(p.DueUtc, DateTimeKind.Utc));
-                        await Text(u.Id, $"Saved. Next review: {local:ddd, dd MMM HH:mm}.", ct);
+                        // Rate invalidates the previous token; replace the card, not the chat history.
                         await Next(u, ct);
                     }
                     break;
@@ -68,7 +78,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         if (m.Voice != null && user.ActiveCardId != null && user.ActiveMode == Exercise.Speaking)
         {
             var c = await db.Cards.FindAsync([user.ActiveCardId], ct);
-            if (c != null) { await Text(id, "Recording received. Compare your own voice with the reference; self-rate after revealing. No automatic scoring.", ct); await Reveal(user, c, ct); }
+            if (c != null) await Reveal(user, c, ct);
             return;
         }
         string[] args = (m.Text ?? "").Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -80,12 +90,12 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             case "/start": case "/help":
                 await Text(id, "🇩🇪 Deutsch Trainer\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/reminder HH:mm|off\n/timezone Europe/Berlin\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause the current prompt\n/whoami — your ID", ct); break;
             case "/review": await Next(user, ct); break;
-            case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await Text(id, "Paused. /review to resume.", ct); break;
+            case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", null, ct); break;
             case "/mode":
                 if (arg.Equals("mixed", StringComparison.OrdinalIgnoreCase)) user.PreferredMode = null;
                 else if (Enum.TryParse<Exercise>(arg, true, out var mode) && Enum.IsDefined(mode) && !int.TryParse(arg, out _)) user.PreferredMode = mode;
                 else { await Text(id, "Use /mode mixed, reading, listening or speaking.", ct); break; }
-                Study.Clear(user); await db.SaveChangesAsync(ct); await Text(id, "Mode updated. /review", ct); break;
+                Study.Clear(user); await db.SaveChangesAsync(ct); await Next(user, ct); break;
             case "/stats":
                 var s = await study.Stats(user, ct);
                 await Text(id, $"📊 Progress\nIntroduced: {s.Learned}/{s.Cards}\nDue now: {s.Due}\nToday's reviews: {s.TodayReviews}\nNew today: {s.TodayNew}\nAgain today: {s.Again}\nStreak: {s.Streak} days", ct); break;
@@ -112,40 +122,188 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private async Task Next(Learner u, CancellationToken ct)
     {
         var c = await study.Next(u, cfg.Sentences, cfg.Words, ct);
-        if (c == null) { await Text(u.Id, "✅ All available reviews and today's new-card allowance are complete. Use /stats; come back when more are due.", ct); return; }
-        if (u.Revealed) { await Reveal(u, c, ct); return; }
-        string token = u.PromptToken!;
-        var reveal = new[] { Button("Reveal answer", "reveal", token) };
-        if (u.ActiveMode == Exercise.Listening)
+        if (c == null)
         {
-            await Text(u.Id, "🎧 Listening — listen and recall the meaning before revealing.", ct,
-                new InlineKeyboardMarkup(new[] { new[] { Button("Normal", "normal", token), Button("Slow", "slow", token) }, reveal }));
-            await Play(u.Id, c.German, false, ct);
+            await PresentText(u.Id, "✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due.", null, ct);
+            return;
         }
-        else if (u.ActiveMode == Exercise.Speaking)
-            await Text(u.Id, "🗣 Speaking — say this in German. You can record a voice message or reveal when ready.\n\n" + c.Meaning, ct, new InlineKeyboardMarkup(new[] { reveal }));
-        else
-            await Text(u.Id, "📖 Reading — read aloud, then recall the meaning.\n\n" + c.German, ct, new InlineKeyboardMarkup(new[] { reveal }));
+        // Default to normal for a new card; resuming a revealed card retains its speed.
+        var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
+        await Present(u, c, u.Revealed && prompt?.Slow == true, ct);
     }
+
     private async Task Reveal(Learner u, Card c, CancellationToken ct)
     {
-        string token = u.PromptToken!;
-        var text = $"🇩🇪 {c.German}\n🇬🇧 {c.Meaning}";
-        if (!string.IsNullOrWhiteSpace(c.Tip)) text += "\n\n💡 " + c.Tip;
-        if (!string.IsNullOrWhiteSpace(c.Pattern)) text += "\nPattern: " + c.Pattern;
-        if (!string.IsNullOrWhiteSpace(c.Examples)) text += "\nExamples:\n" + c.Examples;
-        text += "\n\nHow well did you recall it?";
-        var keys = new InlineKeyboardMarkup(new[] {
-            new[] { Button("🔊 Normal", "normal", token), Button("🐢 Slow", "slow", token) },
-            new[] { Button("Again", "1", token), Button("Hard", "2", token) },
-            new[] { Button("Good", "3", token), Button("Easy", "4", token) } });
-        await Text(u.Id, text, ct, keys);
-        u.Revealed = true; await db.SaveChangesAsync(ct);
+        u.Revealed = true;
+        await db.SaveChangesAsync(ct);
+        var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
+        await Present(u, c, prompt?.Slow ?? false, ct);
     }
-    private async Task Play(long id, string text, bool slow, CancellationToken ct)
+
+    private static string Answer(Card c)
     {
-        try { await audio.Send(id, text, slow, ct); }
+        var text = $"🇩🇪 {c.German}\n🇬🇧 {c.Meaning}";
+        if (!string.IsNullOrWhiteSpace(c.Tip)) text += "\n\n💡 Grammar\n" + c.Tip;
+        if (!string.IsNullOrWhiteSpace(c.Pattern)) text += "\n\n🧩 Pattern\n" + c.Pattern;
+        if (!string.IsNullOrWhiteSpace(c.Examples)) text += "\n\n📝 Examples\n" + c.Examples;
+        return text + "\n\nHow well did you recall it?";
+    }
+
+    private static string Caption(string text)
+    {
+        // Telegram audio captions allow 1024 characters. Keep a margin for Unicode.
+        if (text.Length <= 1000) return text;
+        int end = 970;
+        if (char.IsHighSurrogate(text[end - 1])) end--;
+        return text[..end] + "…\n\nTap Full notes to read more.";
+    }
+
+    private async Task Present(Learner u, Card c, bool slow, CancellationToken ct, bool fullNotes = false)
+    {
+        var token = u.PromptToken!;
+        var speed = new[] { Button(slow ? "🔊 Normal" : "✓ Normal", "normal", token),
+                            Button(slow ? "✓ Slow" : "🐢 Slow", "slow", token) };
+        string text;
+        var rows = new List<InlineKeyboardButton[]>();
+        if (u.Revealed)
+        {
+            text = Answer(c);
+            rows.Add(speed);
+            if (text.Length > 1000 && !fullNotes)
+                rows.Add([Button("📋 Full notes", "details", token)]);
+            rows.Add([Button("Again", "1", token), Button("Hard", "2", token)]);
+            rows.Add([Button("Good", "3", token), Button("Easy", "4", token)]);
+        }
+        else
+        {
+            text = u.ActiveMode switch
+            {
+                Exercise.Listening => "🎧 Listening recall\n\nListen and recall the meaning before revealing.",
+                Exercise.Speaking => "🗣 Speaking recall\n\nSay this in German, or record a voice message.\n\n" + c.Meaning,
+                _ => "📖 Reading recall\n\n" + c.German + "\n\nRead aloud and recall the meaning."
+            };
+            if (u.ActiveMode != Exercise.Speaking) rows.Add(speed);
+            rows.Add([Button("Reveal answer", "reveal", token)]);
+        }
+        var keys = new InlineKeyboardMarkup(rows);
+        if (fullNotes || (!u.Revealed && u.ActiveMode == Exercise.Speaking))
+        {
+            await PresentText(u.Id, text, keys, ct);
+            return;
+        }
+
+        try
+        {
+            await PresentAudio(u.Id, c.German, slow, Caption(text), keys, ct);
+        }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { await Text(id, "Audio unavailable. Retry the audio button later, or switch to /mode reading.", ct); }
+        catch
+        {
+            // Preserve the prompt and its no-spoiler behavior when TTS is down.
+            await PresentText(u.Id, text + "\n\n⚠ Audio unavailable. Tap a speed to retry.", keys, ct);
+        }
+    }
+
+    private static bool NotModified(ApiRequestException e) =>
+        e.ErrorCode == 400 && e.Message.Contains("message is not modified", StringComparison.OrdinalIgnoreCase);
+
+    private static bool InvalidFile(ApiRequestException e) =>
+        e.ErrorCode == 400 && (e.Message.Contains("file identifier", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("file_id", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("file reference", StringComparison.OrdinalIgnoreCase));
+
+    private static bool CannotEdit(ApiRequestException e) =>
+        e.ErrorCode == 400 && (e.Message.Contains("message to edit not found", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("message can't be edited", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("there is no media", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("there is no text", StringComparison.OrdinalIgnoreCase));
+
+    private async Task SavePrompt(long id, int messageId, bool hasAudio, bool slow, CancellationToken ct)
+    {
+        var row = await db.PromptMessages.FindAsync([id], ct);
+        if (row == null)
+        {
+            row = new PromptMessage { LearnerId = id };
+            db.PromptMessages.Add(row);
+        }
+        row.MessageId = messageId;
+        row.HasAudio = hasAudio;
+        row.Slow = slow;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task Retire(long id, int oldId, CancellationToken ct)
+    {
+        try { await bot.DeleteMessage(id, oldId, ct); }
+        catch (ApiRequestException e) when (e.ErrorCode == 400)
+        {
+            // Telegram may refuse deletion of older messages; disable old callbacks if possible.
+            try { await bot.EditMessageReplyMarkup(id, oldId, replyMarkup: null, cancellationToken: ct); }
+            catch (ApiRequestException ex) when (ex.ErrorCode == 400) { }
+        }
+    }
+
+    private async Task PresentText(long id, string text, InlineKeyboardMarkup? keys, CancellationToken ct)
+    {
+        var previous = await db.PromptMessages.FindAsync([id], ct);
+        if (previous is { HasAudio: false })
+        {
+            try
+            {
+                await bot.EditMessageText(id, previous.MessageId, text, replyMarkup: keys, cancellationToken: ct);
+                return;
+            }
+            catch (ApiRequestException e) when (NotModified(e)) { return; }
+            catch (ApiRequestException e) when (CannotEdit(e)) { }
+        }
+        int? oldId = previous?.MessageId;
+        var message = await Text(id, text, ct, keys);
+        await SavePrompt(id, message.Id, false, false, ct);
+        if (oldId is int old && old != message.Id) await Retire(id, old, ct);
+    }
+
+    private async Task PresentAudio(long id, string german, bool slow, string caption, InlineKeyboardMarkup keys, CancellationToken ct)
+    {
+        var previous = await db.PromptMessages.FindAsync([id], ct);
+        int? oldId = previous?.MessageId;
+        bool canEdit = previous?.HasAudio == true;
+        string title = slow ? "German · slow" : "German · normal";
+
+        async Task<string> Deliver(InputFile file, string? cachedId, CancellationToken token)
+        {
+            Message message;
+            if (canEdit && oldId is int editId)
+            {
+                try
+                {
+                    message = await bot.EditMessageMedia(id, editId,
+                        new InputMediaAudio(file) { Caption = caption, Title = title, Performer = "Deutsch Trainer" },
+                        replyMarkup: keys, cancellationToken: token);
+                    await SavePrompt(id, message.Id, true, slow, token);
+                    return message.Audio!.FileId;
+                }
+                catch (ApiRequestException e) when (NotModified(e) && cachedId != null)
+                {
+                    await SavePrompt(id, editId, true, slow, token);
+                    return cachedId;
+                }
+                catch (ApiRequestException e) when (CannotEdit(e)) { canEdit = false; }
+            }
+            message = await bot.SendAudio(id, file, caption: caption, title: title,
+                performer: "Deutsch Trainer", replyMarkup: keys, cancellationToken: token);
+            await SavePrompt(id, message.Id, true, slow, token);
+            if (oldId is int old && old != message.Id) await Retire(id, old, token);
+            return message.Audio!.FileId;
+        }
+
+        await audio.Send(german, slow, async (cachedId, token) =>
+        {
+            try { return await Deliver(InputFile.FromFileId(cachedId), cachedId, token); }
+            catch (ApiRequestException e) when (InvalidFile(e)) { return null; }
+        }, async (bytes, token) =>
+        {
+            using var stream = new MemoryStream(bytes);
+            return await Deliver(InputFile.FromStream(stream, "german.mp3"), null, token);
+        }, ct);
     }
 }
