@@ -68,6 +68,15 @@ public sealed class PromptMessage
     public bool HasAudio { get; set; }
     public bool Slow { get; set; }
 }
+// A failed card stays in the current learning queue until recalled confidently.
+public sealed class RetryCard
+{
+    public long LearnerId { get; set; }
+    public string CardId { get; set; } = "";
+    public int Remaining { get; set; }
+    public long QueueOrder { get; set; }
+    public Exercise Mode { get; set; }
+}
 public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(options)
 {
     public DbSet<Card> Cards => Set<Card>();
@@ -76,6 +85,13 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
     public DbSet<ReviewLog> Reviews => Set<ReviewLog>();
     public DbSet<AudioEntry> Audio => Set<AudioEntry>();
     public DbSet<PromptMessage> PromptMessages => Set<PromptMessage>();
+    public DbSet<RetryCard> RetryCards => Set<RetryCard>();
+
+    // Existing installations were initialized with EnsureCreated; add the new table
+    // without touching their saved lessons, progress, history or audio cache.
+    public Task EnsureRetrySchemaAsync(CancellationToken ct = default) =>
+        Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS RetryCards (LearnerId INTEGER NOT NULL, CardId TEXT NOT NULL, Remaining INTEGER NOT NULL, QueueOrder INTEGER NOT NULL, Mode INTEGER NOT NULL, PRIMARY KEY (LearnerId, CardId), FOREIGN KEY (LearnerId, CardId) REFERENCES Progress (LearnerId, CardId) ON DELETE CASCADE);", ct);
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Learner>().Property(x => x.Id).ValueGeneratedNever();
@@ -87,6 +103,8 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
         b.Entity<Progress>().HasIndex(x => new { x.LearnerId, x.DueUtc });
         b.Entity<ReviewLog>().HasIndex(x => new { x.LearnerId, x.LocalDate });
         b.Entity<AudioEntry>().HasKey(x => x.Key);
+        b.Entity<RetryCard>().HasKey(x => new { x.LearnerId, x.CardId });
+        b.Entity<RetryCard>().HasOne<Progress>().WithMany().HasForeignKey(x => new { x.LearnerId, x.CardId });
         b.Entity<PromptMessage>().HasKey(x => x.LearnerId);
         b.Entity<PromptMessage>().Property(x => x.LearnerId).ValueGeneratedNever();
         b.Entity<Progress>().HasOne<Card>().WithMany().HasForeignKey(x => x.CardId);
