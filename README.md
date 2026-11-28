@@ -2,6 +2,14 @@
 
 Personal German sentence and vocabulary practice via Telegram. .NET 10, Telegram.Bot, EF Core SQLite, FSRS-6 and German neural speech via Edge TTS. One polling worker, no inbound port or separate services. English meanings and instructions by default.
 
+## Menu and progress dashboard
+
+Send /start or /menu once after upgrading to display the persistent Telegram reply keyboard (Review, Progress, Practice mode, Pause, Settings and Help). The keyboard does not replace the inline flashcard controls. /stats or /progress opens the seven-day dashboard; use its buttons or /stats 30 to switch to 30 days.
+
+The dashboard shows daily new and repeat reviews, self-rated recall distribution, introduced sentence/vocabulary coverage, and the next seven local calendar days of scheduled reviews (excluding overdue cards, which are reported separately). Mode counts and recall rate refer to the selected period; deck coverage, streak, due now and total reviews are current/all-time. Recall counts Hard, Good and Easy as recalled and is not a proficiency or speech-accuracy score. Zero-history days are included.
+
+Charts are PNG images generated locally using Python Pillow and DejaVu fonts installed by Docker; no learning history is sent to an external chart service. If rendering is unavailable, the bot displays the same statistics as text. No database migration is needed.
+
 ## Rich study cards
 
 Reading and listening cards carry German audio inside the same Telegram message as the prompt and inline controls. Revealing adds the translation, grammar tip, pattern, examples and four FSRS ratings; selecting normal/slow replaces the audio using its cached Telegram file ID. Speaking prompts hide the German audio until reveal so they remain genuine recall exercises. Long answers that exceed the Telegram audio-caption limit offer a Full notes button; use either speed button to return to the audio card.
