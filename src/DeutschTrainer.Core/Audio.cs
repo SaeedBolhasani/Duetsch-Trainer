@@ -18,14 +18,22 @@ public interface IAudioTransport
 }
 public sealed class AudioService(TrainerDb db, ISpeech speech, IAudioTransport transport, string botIdentity)
 {
-    public async Task Send(long chat, string text, bool slow, CancellationToken ct)
+    public Task Send(long chat, string text, bool slow, CancellationToken ct) =>
+        Send(text, slow, (id, token) => transport.TrySendCached(chat, id, slow, token),
+            (bytes, token) => transport.Upload(chat, bytes, slow, token), ct);
+
+    // Allow the card presenter to edit or send a Telegram audio message with its caption
+    // while retaining the same persistent cache and invalid-file fallback.
+    public async Task Send(string text, bool slow,
+        Func<string, CancellationToken, Task<string?>> cached,
+        Func<byte[], CancellationToken, Task<string>> upload, CancellationToken ct)
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             $"{botIdentity}\n{speech.CacheIdentity}\n{slow}\n{text}")));
         var row = await db.Audio.FindAsync([key], ct);
         if (row != null)
         {
-            string? newId = await transport.TrySendCached(chat, row.FileId, slow, ct);
+            string? newId = await cached(row.FileId, ct);
             if (newId != null)
             {
                 if (newId != row.FileId) { row.FileId = newId; await db.SaveChangesAsync(ct); }
@@ -33,7 +41,7 @@ public sealed class AudioService(TrainerDb db, ISpeech speech, IAudioTransport t
             }
         }
         var bytes = await speech.Generate(text, slow, ct);
-        var fileId = await transport.Upload(chat, bytes, slow, ct);
+        var fileId = await upload(bytes, ct);
         if (row == null) db.Audio.Add(new AudioEntry { Key = key, FileId = fileId });
         else row.FileId = fileId;
         await db.SaveChangesAsync(ct);
