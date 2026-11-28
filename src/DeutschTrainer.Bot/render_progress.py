@@ -21,7 +21,7 @@ text(36,58,"Your learning progress",38,"#0f172a",True)
 text(964,68,f'{data["days"]} DAYS',22,"#64748b",True,anchor="ra")
 for i,(label,value) in enumerate([
     ("INTRODUCED",f'{s["learned"]}/{s["cards"]}'),
-    ("DUE NOW",s["due"]),("STREAK",f'{s["streak"]} days'),
+    ("DUE + RETRY",f'{s["due"]} + {s["pendingRetries"]}'),("STREAK",f'{s["streak"]} days'),
     ("TOTAL REVIEWS",data["totalReviews"])]):
     x=36+i*236
     box(x,125,220,100)
@@ -86,6 +86,6 @@ for i,(key,label,color) in enumerate([("sentences","Sentences","#2563eb"),("voca
         d.rounded_rectangle((528,yy+32,528+416*c["introduced"]/c["total"],yy+50),radius=8,fill=color)
 box(36,790,928,214)
 text(57,807,"Upcoming reviews",25,"#0f172a",True)
-text(57,842,"Scheduled cards only; overdue cards excluded.",17,"#64748b")
+text(57,842,"Scheduled cards only; overdue and pending retries excluded.",17,"#64748b")
 bars(data["upcoming"],65,890,870,73,"due")
 im.save(sys.stdout.buffer,format="PNG")
