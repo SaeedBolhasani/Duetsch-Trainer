@@ -59,6 +59,9 @@ public sealed class IntegrationTests : IAsyncLifetime
         u.Revealed = true; await study.Rate(u, u.PromptToken!, Rating.Again, default);
         Assert.Equal("w1", (await study.Next(u, 1, 1, default))!.Id);
         u.Revealed = true; await study.Rate(u, u.PromptToken!, Rating.Good, default);
+        // The regular queue is exhausted, so the failed card is returned immediately.
+        Assert.Equal("s1", (await study.Next(u, 1, 1, default))!.Id); Assert.Equal(Exercise.Reading, u.ActiveMode);
+        u.Revealed = true; await study.Rate(u, u.PromptToken!, Rating.Good, default);
         Assert.Null(await study.Next(u, 1, 1, default));
         clock.Now = clock.Now.AddMinutes(11);
         Assert.Equal("s1", (await study.Next(u, 1, 1, default))!.Id); Assert.Equal(Exercise.Listening, u.ActiveMode);
@@ -222,13 +225,138 @@ public sealed class IntegrationTests : IAsyncLifetime
         Assert.Equal(1, week.Listening);
         Assert.Equal(1, week.Sentences.Introduced);
         Assert.Equal(2, week.TotalReviews);
-        Assert.Equal(1, week.Upcoming[0].Count);
+        Assert.Equal(0, week.Upcoming[0].Count);
+        Assert.Equal(1, week.Summary.PendingRetries);
         var month = await ProgressDashboard.Load(db, study, u, 30, default);
         Assert.Equal(30, month.Activity.Count);
         Assert.Equal(2, month.Ratings.Total);
         Assert.Equal(50d, month.Ratings.RecallPercent!.Value);
         Assert.Equal(1, month.Activity.Sum(x => x.NewCards));
         Assert.Equal(1, month.Reading);
+    }
+
+    [Theory]
+    [InlineData(Rating.Again, 2)]
+    [InlineData(Rating.Hard, 5)]
+    public async Task RetryTakesPriorityAfterOtherCards(Rating rating, int delay)
+    {
+        await using var db = new TrainerDb(Options);
+        var lesson = new Lesson(1, "retry", "Retry test", Enumerable.Range(1, 9)
+            .Select(i => new LessonCard($"c{i}", CardKind.Sentence, $"Satz {i}", $"Sentence {i}")).ToList());
+        await Import(db, lesson);
+        var study = new Study(db, clock);
+        var u = await study.GetLearner(1, "UTC", 1080, default);
+        async Task Rate(Rating value)
+        {
+            u.Revealed = true;
+            Assert.NotNull(await study.Rate(u, u.PromptToken!, value, default));
+        }
+        Assert.Equal("c1", (await study.Next(u, 9, 0, default))!.Id);
+        await Rate(rating);
+        for (int i = 2; i <= delay + 1; i++)
+        {
+            Assert.Equal($"c{i}", (await study.Next(u, 9, 0, default))!.Id);
+            await Rate(Rating.Good);
+        }
+        Assert.Equal("c1", (await study.Next(u, 9, 0, default))!.Id);
+        Assert.Equal(Exercise.Reading, u.ActiveMode);
+        await Rate(Rating.Good);
+        Assert.Empty(await db.RetryCards.ToListAsync());
+        Assert.Equal(delay + 1, await db.Reviews.CountAsync());
+        Assert.Equal($"c{delay + 2}", (await study.Next(u, 9, 0, default))!.Id);
+    }
+
+    [Fact]
+    public async Task RetrySurvivesRestartAndRepeatedFailureWithoutInflatingFsrs()
+    {
+        double stability, difficulty;
+        string oldToken;
+        await using (var db = new TrainerDb(Options))
+        {
+            await Import(db, Sample());
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(123, "UTC", 1080, default);
+            Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+            u.Revealed = true;
+            oldToken = u.PromptToken!;
+            var p = (await study.Rate(u, oldToken, Rating.Hard, default))!;
+            stability = p.Stability; difficulty = p.Difficulty;
+            Assert.Single(await db.RetryCards.ToListAsync());
+            Study.Clear(u); await db.SaveChangesAsync(); // pause does not drop pending retries
+        }
+        await using (var db = new TrainerDb(Options))
+        {
+            var study = new Study(db, clock);
+            var u = (await db.Learners.FindAsync(123L))!;
+            Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+            u.Revealed = true;
+            Assert.Null(await study.Rate(u, oldToken, Rating.Good, default));
+            var retryToken = u.PromptToken!;
+            Assert.NotNull(await study.Rate(u, retryToken, Rating.Again, default));
+            Assert.Null(await study.Rate(u, retryToken, Rating.Good, default));
+            clock.Now = clock.Now.AddMinutes(20);
+            Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+            u.Revealed = true;
+            Assert.NotNull(await study.Rate(u, u.PromptToken!, Rating.Hard, default));
+            Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+            u.Revealed = true;
+            var p = (await study.Rate(u, u.PromptToken!, Rating.Easy, default))!;
+            Assert.Equal(stability, p.Stability);
+            Assert.Equal(difficulty, p.Difficulty);
+            Assert.Equal(1, p.Reviews);
+            Assert.Equal(study.Now.AddMinutes(10), p.DueUtc);
+            Assert.Single(await db.Reviews.ToListAsync());
+            Assert.Empty(await db.RetryCards.ToListAsync());
+            Assert.Null(await study.Next(u, 1, 0, default));
+            Assert.Equal(0, (await study.Stats(u, default)).PendingRetries);
+        }
+    }
+
+    [Fact]
+    public async Task MultipleFailedCardsRotateWhenNoRegularCardsRemain()
+    {
+        await using var db = new TrainerDb(Options);
+        await Import(db, Sample());
+        var study = new Study(db, clock);
+        var u = await study.GetLearner(1, "UTC", 1080, default);
+        async Task Rate(Rating value)
+        {
+            u.Revealed = true;
+            await study.Rate(u, u.PromptToken!, value, default);
+        }
+        Assert.Equal("s1", (await study.Next(u, 2, 0, default))!.Id);
+        await Rate(Rating.Again);
+        Assert.Equal("s2", (await study.Next(u, 2, 0, default))!.Id);
+        await Rate(Rating.Again);
+        Assert.Equal("s1", (await study.Next(u, 2, 0, default))!.Id);
+        await Rate(Rating.Again);
+        Assert.Equal("s2", (await study.Next(u, 2, 0, default))!.Id);
+        await Rate(Rating.Good);
+        Assert.Equal("s1", (await study.Next(u, 2, 0, default))!.Id);
+        await Rate(Rating.Good);
+        Assert.Null(await study.Next(u, 2, 0, default));
+        Assert.Equal(2, await db.Reviews.CountAsync());
+    }
+
+    [Fact]
+    public async Task ExistingDatabaseGetsRetryTableWithoutResettingProgress()
+    {
+        await using var db = new TrainerDb(Options);
+        await Import(db, Sample());
+        var study = new Study(db, clock);
+        var u = await study.GetLearner(1, "UTC", 1080, default);
+        await study.Next(u, 2, 0, default);
+        u.Revealed = true;
+        await study.Rate(u, u.PromptToken!, Rating.Good, default);
+        await db.Database.ExecuteSqlRawAsync("DROP TABLE RetryCards;");
+        await db.EnsureRetrySchemaAsync();
+        await db.EnsureRetrySchemaAsync();
+        Assert.Single(await db.Progress.ToListAsync());
+        Assert.Equal("s2", (await study.Next(u, 2, 0, default))!.Id);
+        u.Revealed = true;
+        await study.Rate(u, u.PromptToken!, Rating.Again, default);
+        Assert.Single(await db.RetryCards.ToListAsync());
+        Assert.Equal(2, await db.Reviews.CountAsync());
     }
 
     private sealed class MutableClock : TimeProvider
