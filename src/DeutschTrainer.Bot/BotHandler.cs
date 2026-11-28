@@ -15,6 +15,23 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private static InlineKeyboardButton Button(string title, string action, string token) => InlineKeyboardButton.WithCallbackData(title, $"{action}:{token}");
     private static InlineKeyboardMarkup ReviewButton() =>
         new(new[] { new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") } });
+    private static ReplyKeyboardMarkup MainMenu() => new(new[]
+    {
+        new[] { new KeyboardButton("▶ Review"), new KeyboardButton("📊 Progress") },
+        new[] { new KeyboardButton("🎯 Practice mode"), new KeyboardButton("⏸ Pause") },
+        new[] { new KeyboardButton("⚙ Settings"), new KeyboardButton("📖 Help") }
+    }) { ResizeKeyboard = true, IsPersistent = true };
+    private static InlineKeyboardMarkup DashboardKeys(int days) => new(new[]
+    {
+        new[] { InlineKeyboardButton.WithCallbackData(days == 7 ? "✓ 7 days" : "7 days", "progress:7"),
+                InlineKeyboardButton.WithCallbackData(days == 30 ? "✓ 30 days" : "30 days", "progress:30") },
+        new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") }
+    });
+    private static InlineKeyboardMarkup ModeKeys() => new(new[]
+    {
+        new[] { InlineKeyboardButton.WithCallbackData("Mixed", "mode:mixed"), InlineKeyboardButton.WithCallbackData("Reading", "mode:reading") },
+        new[] { InlineKeyboardButton.WithCallbackData("Listening", "mode:listening"), InlineKeyboardButton.WithCallbackData("Speaking", "mode:speaking") }
+    });
     private Task<Message> Text(long id, string text, CancellationToken ct, InlineKeyboardMarkup? keys = null) =>
         bot.SendMessage(id, text, replyMarkup: keys, cancellationToken: ct);
     public async Task Handle(Update update, CancellationToken ct)
@@ -30,6 +47,18 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 var existing = await db.PromptMessages.FindAsync([u.Id], ct);
                 // Reuse a tracked completion/paused message; a menu button starts a fresh visible card.
                 await Next(u, ct, fresh: existing?.MessageId != q.Message!.Id);
+                return;
+            }
+            if (q.Data is "progress:7" or "progress:30")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                await ShowProgress(u, q.Data == "progress:30" ? 30 : 7, ct, q.Message);
+                return;
+            }
+            if (q.Data is "mode:mixed" or "mode:reading" or "mode:listening" or "mode:speaking")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                await SetMode(u, q.Data[5..], ct);
                 return;
             }
             var parts = q.Data?.Split(':') ?? [];
@@ -92,25 +121,34 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             if (c != null) await Reveal(user, c, ct);
             return;
         }
-        string[] args = (m.Text ?? "").Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var input = (m.Text ?? "").Trim() switch
+        {
+            "▶ Review" => "/review", "📊 Progress" => "/stats",
+            "🎯 Practice mode" => "/mode", "⏸ Pause" => "/stop",
+            "⚙ Settings" => "/settings", "📖 Help" => "/help",
+            var other => other
+        };
+        string[] args = input.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         if (args.Length == 0) return;
         string command = args[0].Split('@')[0].ToLowerInvariant();
         string arg = args.Length > 1 ? args[1].Trim() : "";
         switch (command)
         {
             case "/start": case "/help":
-                await Text(id, "🇩🇪 Deutsch Trainer\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/reminder HH:mm|off\n/timezone Europe/Berlin\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause the current prompt\n/whoami — your ID", ct, ReviewButton()); break;
+            case "/menu":
+                await bot.SendMessage(id, "🇩🇪 Deutsch Trainer\nUse the keyboard below to study, track progress or change settings.\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/settings — preferences\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID", replyMarkup: MainMenu(), cancellationToken: ct); break;
             // An explicit /review always brings the active card into view, even after a restart.
             case "/review": await Next(user, ct, fresh: true); break;
             case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", ReviewButton(), ct); break;
             case "/mode":
-                if (arg.Equals("mixed", StringComparison.OrdinalIgnoreCase)) user.PreferredMode = null;
-                else if (Enum.TryParse<Exercise>(arg, true, out var mode) && Enum.IsDefined(mode) && !int.TryParse(arg, out _)) user.PreferredMode = mode;
-                else { await Text(id, "Use /mode mixed, reading, listening or speaking.", ct); break; }
-                Study.Clear(user); await db.SaveChangesAsync(ct); await Next(user, ct); break;
-            case "/stats":
-                var s = await study.Stats(user, ct);
-                await Text(id, $"📊 Progress\nIntroduced: {s.Learned}/{s.Cards}\nDue now: {s.Due}\nToday's reviews: {s.TodayReviews}\nNew today: {s.TodayNew}\nAgain today: {s.Again}\nStreak: {s.Streak} days", ct); break;
+                if (arg.Length == 0) await Text(id, $"🎯 Practice mode: {user.PreferredMode?.ToString() ?? "Mixed"}", ct, ModeKeys());
+                else await SetMode(user, arg, ct);
+                break;
+            case "/stats": case "/progress":
+                await ShowProgress(user, arg == "30" ? 30 : 7, ct); break;
+            case "/settings":
+                string reminder = user.ReminderMinute is int minute ? $"{minute / 60:00}:{minute % 60:00}" : "Off";
+                await Text(id, $"⚙ Settings\nMode: {user.PreferredMode?.ToString() ?? "Mixed"}\nReminder: {reminder}\nTime zone: {user.TimeZone}\nNew cards/day: {cfg.Sentences} sentences + {cfg.Words} words\n\n/reminder HH:mm or /reminder off\n/timezone Europe/Berlin\n/import — add lesson JSON\n/export — export progress", ct, ModeKeys()); break;
             case "/reminder":
                 if (arg.Equals("off", StringComparison.OrdinalIgnoreCase)) user.ReminderMinute = null;
                 else if (TimeOnly.TryParseExact(arg, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) user.ReminderMinute = time.Hour * 60 + time.Minute;
@@ -131,6 +169,54 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             default: await Text(id, "Use /help or /review. In speaking mode you can send a voice message before revealing.", ct); break;
         }
     }
+    private async Task SetMode(Learner user, string arg, CancellationToken ct)
+    {
+        if (arg.Equals("mixed", StringComparison.OrdinalIgnoreCase)) user.PreferredMode = null;
+        else if (Enum.TryParse<Exercise>(arg, true, out var mode) && Enum.IsDefined(mode) && !int.TryParse(arg, out _)) user.PreferredMode = mode;
+        else { await Text(user.Id, "Choose mixed, reading, listening or speaking.", ct, ModeKeys()); return; }
+        Study.Clear(user); await db.SaveChangesAsync(ct); await Next(user, ct, fresh: true);
+    }
+
+    private async Task ShowProgress(Learner user, int days, CancellationToken ct, Message? previous = null)
+    {
+        var data = await ProgressDashboard.Load(db, study, user, days, ct);
+        var caption = DashboardRenderer.Summary(data);
+        var keys = DashboardKeys(days);
+        byte[]? png = null;
+        try { png = await DashboardRenderer.Render(data, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { /* Progress remains usable if optional chart rendering fails. */ }
+        if (png != null)
+        {
+            if (previous?.Photo != null)
+            {
+                using var editStream = new MemoryStream(png);
+                try
+                {
+                    await bot.EditMessageMedia(user.Id, previous.Id,
+                        new InputMediaPhoto(InputFile.FromStream(editStream, "progress.png")) { Caption = caption },
+                        replyMarkup: keys, cancellationToken: ct);
+                    return;
+                }
+                catch (ApiRequestException e) when (NotModified(e)) { return; }
+                catch (ApiRequestException e) when (e.ErrorCode == 400) { }
+            }
+            using var stream = new MemoryStream(png);
+            var message = await bot.SendPhoto(user.Id, InputFile.FromStream(stream, "progress.png"), caption: caption,
+                replyMarkup: keys, cancellationToken: ct);
+            if (previous != null && previous.Id != message.Id) await Retire(user.Id, previous.Id, ct);
+            return;
+        }
+        if (previous != null && previous.Photo == null)
+        {
+            try { await bot.EditMessageText(user.Id, previous.Id, caption, replyMarkup: keys, cancellationToken: ct); return; }
+            catch (ApiRequestException e) when (NotModified(e)) { return; }
+            catch (ApiRequestException e) when (e.ErrorCode == 400) { }
+        }
+        var fallback = await Text(user.Id, caption, ct, keys);
+        if (previous != null && previous.Id != fallback.Id) await Retire(user.Id, previous.Id, ct);
+    }
+
     private async Task Next(Learner u, CancellationToken ct, bool fresh = false)
     {
         bool resuming = u.ActiveCardId != null;
