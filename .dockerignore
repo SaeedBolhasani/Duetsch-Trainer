@@ -5,6 +5,7 @@
 **/obj
 data
 backups
+artifacts
 *.pem
 TestResults
 .vs

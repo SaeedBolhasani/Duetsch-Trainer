@@ -6,7 +6,21 @@ Personal German sentence and vocabulary practice via Telegram. .NET 10, Telegram
 
 Prerequisites: Docker Engine + Compose v2, outbound HTTPS to Telegram and Azure Speech, enough disk for .NET container builds. No domain or TLS certificate is needed. Use a dedicated bot from [@BotFather](https://t.me/BotFather), not an existing bot with a webhook. Create a Speech resource in Azure, then get the key and resource region. The default voice is `de-DE-KatjaNeural`; change it if you prefer another German neural voice. Speech synthesis can incur charges. Only imported German text is sent to Azure, not recordings or translations.
 
-From your local machine (Bash, WSL or Linux):
+Clone directly on the server (Git, Docker Engine and Compose v2 must already be installed):
+
+```sh
+git clone https://github.com/SaeedBolhasani/Duetsch-Trainer.git ~/deutsch-trainer
+cd ~/deutsch-trainer
+umask 077
+cp .env.example .env
+chmod 600 .env
+nano .env
+./scripts/deploy.sh
+```
+
+For future updates, run `git pull --ff-only` and `./scripts/deploy.sh` from `~/deutsch-trainer`.
+
+Alternatively, upload from your local machine (Bash, WSL or Linux):
 
 ```sh
 export DEPLOY_HOST=ubuntu@YOUR_SERVER
@@ -85,7 +99,7 @@ Use stable globally unique card IDs, `sentence` or `vocabulary` kinds, and nonem
 
 ## Acceptance checklist before daily use
 
-1. Docker build and xUnit suite pass; inspect any compiler errors (no SDK was available in the creation environment).
+1. Docker build passes on the target server. The local Release xUnit suite passed all 17 tests on 2026-11-28, and a Release publish build succeeded with .NET SDK 10.0.404.
 2. Authorized and unauthorized users tested, group access denied.
 3. Import sample twice, rate one card, restart container, verify `/stats` and persisted review; old rating button cannot double-count.
 4. Try both audio speeds and ensure natural pronunciation; replay to exercise cached ID. Verify that a listening prompt does not expose the answer as a title.
@@ -93,4 +107,4 @@ Use stable globally unique card IDs, `sentence` or `vocabulary` kinds, and nonem
 6. Set a nearby reminder time; test `/reminder off`, timezone and restart.
 7. Export and backup, then verify archive integrity and practice a restore on a separate test deployment.
 
-The code was authored and reviewed statically, not compiled or run against Telegram, Azure or Docker here. No server deployment or remote changes have been made. The first deployment builds and tests before starting the service.
+Validated on 2026-11-28: all 17 Release tests passed, and the bot's Release publish build succeeded. Live Telegram/Azure behavior and Docker runtime operation have not been verified. No server deployment has been performed. The first deployment builds and tests before starting the service.
