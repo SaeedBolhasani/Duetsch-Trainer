@@ -15,12 +15,17 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private static InlineKeyboardButton Button(string title, string action, string token) => InlineKeyboardButton.WithCallbackData(title, $"{action}:{token}");
     private static InlineKeyboardMarkup ReviewButton() =>
         new(new[] { new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") } });
-    private static ReplyKeyboardMarkup MainMenu() => new(new[]
+    internal static ReplyKeyboardMarkup MainMenu() => new(new[]
     {
         new[] { new KeyboardButton("▶ Review"), new KeyboardButton("📊 Progress") },
         new[] { new KeyboardButton("🎯 Practice mode"), new KeyboardButton("⏸ Pause") },
         new[] { new KeyboardButton("⚙ Settings"), new KeyboardButton("📖 Help") }
     }) { ResizeKeyboard = true, IsPersistent = true };
+    internal static Task<Message> SendMenu(TelegramBotClient bot, long id, CancellationToken ct, bool help = false) =>
+        bot.SendMessage(id, help
+            ? "🇩🇪 Deutsch Trainer\nUse the keyboard below to study, track progress or change settings.\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/settings — preferences\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
+            : "🇩🇪 Deutsch Trainer · Ready to practice!",
+            replyMarkup: MainMenu(), cancellationToken: ct);
     private static InlineKeyboardMarkup DashboardKeys(int days) => new(new[]
     {
         new[] { InlineKeyboardButton.WithCallbackData(days == 7 ? "✓ 7 days" : "7 days", "progress:7"),
@@ -95,7 +100,13 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         }
         if (update.Message is not { } m || m.Chat.Type != ChatType.Private || m.From == null) return;
         long id = m.From.Id;
-        if (m.Text?.Trim() == "/whoami") { await Text(id, $"Your Telegram user ID: {id}", ct); return; }
+        if (m.Text?.Trim() == "/whoami")
+        {
+            if (cfg.Allowed.Contains(id))
+                await bot.SendMessage(id, $"Your Telegram user ID: {id}", replyMarkup: MainMenu(), cancellationToken: ct);
+            else await Text(id, $"Your Telegram user ID: {id}", ct);
+            return;
+        }
         if (!cfg.Allowed.Contains(id)) { await Text(id, "Private bot. Use /whoami to find your ID.", ct); return; }
         var user = await study.GetLearner(id, cfg.Zone, cfg.Reminder, ct);
         if (m.Document is { } doc)
@@ -121,7 +132,8 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             if (c != null) await Reveal(user, c, ct);
             return;
         }
-        var input = (m.Text ?? "").Trim() switch
+        var raw = (m.Text ?? "").Trim();
+        var input = raw switch
         {
             "▶ Review" => "/review", "📊 Progress" => "/stats",
             "🎯 Practice mode" => "/mode", "⏸ Pause" => "/stop",
@@ -132,11 +144,16 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         if (args.Length == 0) return;
         string command = args[0].Split('@')[0].ToLowerInvariant();
         string arg = args.Length > 1 ? args[1].Trim() : "";
+        // Clearing chat history is a client action, not a Bot API update. A manually
+        // entered command is an opportunity to restore the keyboard before its result.
+        // Button-generated commands do not resend the menu.
+        if (raw.StartsWith('/') && command is not ("/start" or "/menu" or "/help"))
+            await SendMenu(bot, id, ct);
         switch (command)
         {
             case "/start": case "/help":
             case "/menu":
-                await bot.SendMessage(id, "🇩🇪 Deutsch Trainer\nUse the keyboard below to study, track progress or change settings.\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/settings — preferences\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID", replyMarkup: MainMenu(), cancellationToken: ct); break;
+                await SendMenu(bot, id, ct, help: true); break;
             // An explicit /review always brings the active card into view, even after a restart.
             case "/review": await Next(user, ct, fresh: true); break;
             case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", ReviewButton(), ct); break;
@@ -166,7 +183,11 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, progress, reviews, cards }, Lessons.Json)))
                     await bot.SendDocument(id, InputFile.FromStream(stream, "deutsch-progress.json"), cancellationToken: ct);
                 break;
-            default: await Text(id, "Use /help or /review. In speaking mode you can send a voice message before revealing.", ct); break;
+            default:
+                if (!raw.StartsWith('/'))
+                    await SendMenu(bot, id, ct);
+                else await Text(id, "Use /help or /review. In speaking mode you can send a voice message before revealing.", ct);
+                break;
         }
     }
     private async Task SetMode(Learner user, string arg, CancellationToken ct)
