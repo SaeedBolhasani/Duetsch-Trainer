@@ -13,6 +13,8 @@ namespace DeutschTrainer.Bot;
 public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db, Study study, AudioService audio)
 {
     private static InlineKeyboardButton Button(string title, string action, string token) => InlineKeyboardButton.WithCallbackData(title, $"{action}:{token}");
+    private static InlineKeyboardMarkup ReviewButton() =>
+        new(new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") });
     private Task<Message> Text(long id, string text, CancellationToken ct, InlineKeyboardMarkup? keys = null) =>
         bot.SendMessage(id, text, replyMarkup: keys, cancellationToken: ct);
     public async Task Handle(Update update, CancellationToken ct)
@@ -21,6 +23,15 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         {
             if (!cfg.Allowed.Contains(q.From.Id) || q.Message?.Chat.Type != ChatType.Private) { await bot.AnswerCallbackQuery(q.Id, "Private bot.", cancellationToken: ct); return; }
             var u = await study.GetLearner(q.From.Id, cfg.Zone, cfg.Reminder, ct);
+            // A start/resume action is not tied to a previous flashcard token.
+            if (q.Data == "review")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                var existing = await db.PromptMessages.FindAsync([u.Id], ct);
+                // Reuse a tracked completion/paused message; a menu button starts a fresh visible card.
+                await Next(u, ct, fresh: existing?.MessageId != q.Message!.Id);
+                return;
+            }
             var parts = q.Data?.Split(':') ?? [];
             if (parts.Length != 2 || parts[1] != u.PromptToken || u.ActiveCardId == null)
             { await bot.AnswerCallbackQuery(q.Id, "This card is no longer active. Use /review.", cancellationToken: ct); return; }
@@ -88,9 +99,10 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         switch (command)
         {
             case "/start": case "/help":
-                await Text(id, "🇩🇪 Deutsch Trainer\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/reminder HH:mm|off\n/timezone Europe/Berlin\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause the current prompt\n/whoami — your ID", ct); break;
-            case "/review": await Next(user, ct); break;
-            case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", null, ct); break;
+                await Text(id, "🇩🇪 Deutsch Trainer\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/reminder HH:mm|off\n/timezone Europe/Berlin\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause the current prompt\n/whoami — your ID", ct, ReviewButton()); break;
+            // An explicit /review always brings the active card into view, even after a restart.
+            case "/review": await Next(user, ct, fresh: true); break;
+            case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", ReviewButton(), ct); break;
             case "/mode":
                 if (arg.Equals("mixed", StringComparison.OrdinalIgnoreCase)) user.PreferredMode = null;
                 else if (Enum.TryParse<Exercise>(arg, true, out var mode) && Enum.IsDefined(mode) && !int.TryParse(arg, out _)) user.PreferredMode = mode;
@@ -119,17 +131,18 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             default: await Text(id, "Use /help or /review. In speaking mode you can send a voice message before revealing.", ct); break;
         }
     }
-    private async Task Next(Learner u, CancellationToken ct)
+    private async Task Next(Learner u, CancellationToken ct, bool fresh = false)
     {
+        bool resuming = u.ActiveCardId != null;
         var c = await study.Next(u, cfg.Sentences, cfg.Words, ct);
         if (c == null)
         {
-            await PresentText(u.Id, "✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due.", null, ct);
+            await PresentText(u.Id, "✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due.", ReviewButton(), ct, fresh);
             return;
         }
-        // Default to normal for a new card; resuming a revealed card retains its speed.
+        // Default to normal for a new card; resume the active card without losing its state.
         var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
-        await Present(u, c, u.Revealed && prompt?.Slow == true, ct);
+        await Present(u, c, resuming && prompt?.Slow == true, ct, fresh: fresh);
     }
 
     private async Task Reveal(Learner u, Card c, CancellationToken ct)
@@ -158,7 +171,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         return text[..end] + "…\n\nTap Full notes to read more.";
     }
 
-    private async Task Present(Learner u, Card c, bool slow, CancellationToken ct, bool fullNotes = false)
+    private async Task Present(Learner u, Card c, bool slow, CancellationToken ct, bool fullNotes = false, bool fresh = false)
     {
         var token = u.PromptToken!;
         var speed = new[] { Button(slow ? "🔊 Normal" : "✓ Normal", "normal", token),
@@ -188,19 +201,19 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         var keys = new InlineKeyboardMarkup(rows);
         if (fullNotes || (!u.Revealed && u.ActiveMode == Exercise.Speaking))
         {
-            await PresentText(u.Id, text, keys, ct);
+            await PresentText(u.Id, text, keys, ct, fresh);
             return;
         }
 
         try
         {
-            await PresentAudio(u.Id, c.German, slow, Caption(text), keys, ct);
+            await PresentAudio(u.Id, c.German, slow, Caption(text), keys, ct, fresh);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch
         {
             // Preserve the prompt and its no-spoiler behavior when TTS is down.
-            await PresentText(u.Id, text + "\n\n⚠ Audio unavailable. Tap a speed to retry.", keys, ct);
+            await PresentText(u.Id, text + "\n\n⚠ Audio unavailable. Tap a speed to retry.", keys, ct, fresh);
         }
     }
 
@@ -212,11 +225,11 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             e.Message.Contains("file_id", StringComparison.OrdinalIgnoreCase) ||
             e.Message.Contains("file reference", StringComparison.OrdinalIgnoreCase));
 
+    // Telegram has no general GetMessage endpoint. An edit is the existence check.
+    // Any other Bad Request from the edit path may be a missing, stale or incompatible
+    // message. Retry once by creating a replacement instead of silently losing the card.
     private static bool CannotEdit(ApiRequestException e) =>
-        e.ErrorCode == 400 && (e.Message.Contains("message to edit not found", StringComparison.OrdinalIgnoreCase) ||
-            e.Message.Contains("message can't be edited", StringComparison.OrdinalIgnoreCase) ||
-            e.Message.Contains("there is no media", StringComparison.OrdinalIgnoreCase) ||
-            e.Message.Contains("there is no text", StringComparison.OrdinalIgnoreCase));
+        e.ErrorCode == 400 && !NotModified(e) && !InvalidFile(e);
 
     private async Task SavePrompt(long id, int messageId, bool hasAudio, bool slow, CancellationToken ct)
     {
@@ -235,18 +248,21 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private async Task Retire(long id, int oldId, CancellationToken ct)
     {
         try { await bot.DeleteMessage(id, oldId, ct); }
-        catch (ApiRequestException e) when (e.ErrorCode == 400)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
         {
-            // Telegram may refuse deletion of older messages; disable old callbacks if possible.
+            // A replacement has already been saved. Cleanup is best-effort: failure
+            // to remove an old message must not interrupt the active review.
             try { await bot.EditMessageReplyMarkup(id, oldId, replyMarkup: null, cancellationToken: ct); }
-            catch (ApiRequestException ex) when (ex.ErrorCode == 400) { }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { }
         }
     }
 
-    private async Task PresentText(long id, string text, InlineKeyboardMarkup? keys, CancellationToken ct)
+    private async Task PresentText(long id, string text, InlineKeyboardMarkup? keys, CancellationToken ct, bool fresh = false)
     {
         var previous = await db.PromptMessages.FindAsync([id], ct);
-        if (previous is { HasAudio: false })
+        if (!fresh && previous is { HasAudio: false, MessageId: > 0 })
         {
             try
             {
@@ -259,17 +275,17 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         int? oldId = previous?.MessageId;
         var message = await Text(id, text, ct, keys);
         await SavePrompt(id, message.Id, false, false, ct);
-        if (oldId is int old && old != message.Id) await Retire(id, old, ct);
+        if (oldId is > 0 && oldId != message.Id) await Retire(id, oldId.Value, ct);
     }
 
-    private async Task PresentAudio(long id, string german, bool slow, string caption, InlineKeyboardMarkup keys, CancellationToken ct)
+    private async Task PresentAudio(long id, string german, bool slow, string caption, InlineKeyboardMarkup keys, CancellationToken ct, bool fresh = false)
     {
         var previous = await db.PromptMessages.FindAsync([id], ct);
         int? oldId = previous?.MessageId;
-        bool canEdit = previous?.HasAudio == true;
+        bool canEdit = !fresh && previous is { HasAudio: true, MessageId: > 0 };
         string title = slow ? "German · slow" : "German · normal";
 
-        async Task<string> Deliver(InputFile file, string? cachedId, CancellationToken token)
+        async Task<string> Deliver(Func<InputFile> makeFile, string? cachedId, CancellationToken token)
         {
             Message message;
             if (canEdit && oldId is int editId)
@@ -277,7 +293,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 try
                 {
                     message = await bot.EditMessageMedia(id, editId,
-                        new InputMediaAudio(file) { Caption = caption, Title = title, Performer = "Deutsch Trainer" },
+                        new InputMediaAudio(makeFile()) { Caption = caption, Title = title, Performer = "Deutsch Trainer" },
                         replyMarkup: keys, cancellationToken: token);
                     await SavePrompt(id, message.Id, true, slow, token);
                     return message.Audio!.FileId;
@@ -289,21 +305,32 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 }
                 catch (ApiRequestException e) when (CannotEdit(e)) { canEdit = false; }
             }
-            message = await bot.SendAudio(id, file, caption: caption, title: title,
+            message = await bot.SendAudio(id, makeFile(), caption: caption, title: title,
                 performer: "Deutsch Trainer", replyMarkup: keys, cancellationToken: token);
             await SavePrompt(id, message.Id, true, slow, token);
-            if (oldId is int old && old != message.Id) await Retire(id, old, token);
+            if (oldId is > 0 && oldId != message.Id) await Retire(id, oldId.Value, token);
             return message.Audio!.FileId;
         }
 
         await audio.Send(german, slow, async (cachedId, token) =>
         {
-            try { return await Deliver(InputFile.FromFileId(cachedId), cachedId, token); }
+            try { return await Deliver(() => InputFile.FromFileId(cachedId), cachedId, token); }
             catch (ApiRequestException e) when (InvalidFile(e)) { return null; }
         }, async (bytes, token) =>
         {
-            using var stream = new MemoryStream(bytes);
-            return await Deliver(InputFile.FromStream(stream, "german.mp3"), null, token);
+            // Each attempt gets an independent stream; Telegram may consume/dispose
+            // the original upload while discovering that its target was deleted.
+            var streams = new List<MemoryStream>();
+            try
+            {
+                return await Deliver(() =>
+                {
+                    var attempt = new MemoryStream(bytes);
+                    streams.Add(attempt);
+                    return InputFile.FromStream(attempt, "german.mp3");
+                }, null, token);
+            }
+            finally { foreach (var attempt in streams) attempt.Dispose(); }
         }, ct);
     }
 }
