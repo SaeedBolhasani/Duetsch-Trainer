@@ -39,6 +39,8 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception e) { log.LogWarning("Telegram startup failed ({Type}); check credentials/network.", e.GetType().Name); await Task.Delay(TimeSpan.FromSeconds(10), ct); }
         }
+        // Publish the persistent keyboard before processing study updates.
+        await SendStartupMenus(ct);
         log.LogInformation("Deutsch Trainer is ready.");
         int? offset = null;
         var nextReminderCheck = DateTime.MinValue;
@@ -70,6 +72,19 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             catch (Exception e) { log.LogWarning("Polling failed ({Type}); retrying.", e.GetType().Name); await Task.Delay(TimeSpan.FromSeconds(5), ct); }
         }
     }
+    private async Task SendStartupMenus(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
+        var ids = await db.Learners.AsNoTracking().Select(u => u.Id).ToListAsync(ct);
+        foreach (long id in ids.Where(config.Allowed.Contains))
+        {
+            try { await BotHandler.SendMenu(bot, id, ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception e) { log.LogWarning("Startup menu failed ({Type}); the next command can restore it.", e.GetType().Name); }
+        }
+    }
+
     private async Task SendReminders(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -81,7 +96,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             try
             {
                 var stats = await study.Stats(u, ct);
-                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due. Use /review to practice.", cancellationToken: ct);
+                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due. Use /review to practice.", replyMarkup: BotHandler.MainMenu(), cancellationToken: ct);
                 u.LastReminderDate = Study.LocalDate(u, now); await db.SaveChangesAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
