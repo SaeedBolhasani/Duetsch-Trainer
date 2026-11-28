@@ -187,6 +187,50 @@ public sealed class IntegrationTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task DashboardUsesPrivateHistoryAndFillsMissingDays()
+    {
+        await using var db = new TrainerDb(Options);
+        await Import(db, Sample());
+        var study = new Study(db, clock);
+        var u = await study.GetLearner(123, "UTC", 1080, default);
+        var other = await study.GetLearner(456, "UTC", 1080, default);
+        var empty = await ProgressDashboard.Load(db, study, u, 7, default);
+        Assert.Equal(7, empty.Activity.Count);
+        Assert.All(empty.Activity, day => Assert.Equal(0, day.Reviews));
+        Assert.Null(empty.Ratings.RecallPercent);
+        Assert.Equal(0, empty.Sentences.Introduced);
+        Assert.Equal(2, empty.Sentences.Total);
+        Assert.Equal(1, empty.Vocabulary.Total);
+        await study.Next(other, 10, 5, default);
+        other.Revealed = true;
+        await study.Rate(other, other.PromptToken!, Rating.Easy, default);
+        clock.Now = clock.Now.AddDays(-8);
+        await study.Next(u, 10, 5, default);
+        u.Revealed = true;
+        await study.Rate(u, u.PromptToken!, Rating.Good, default);
+        clock.Now = clock.Now.AddDays(8);
+        await study.Next(u, 10, 5, default);
+        u.Revealed = true;
+        await study.Rate(u, u.PromptToken!, Rating.Again, default);
+        var week = await ProgressDashboard.Load(db, study, u, 7, default);
+        Assert.Equal(1, week.Ratings.Total);
+        Assert.Equal(1, week.Ratings.Again);
+        Assert.Equal(0d, week.Ratings.RecallPercent!.Value);
+        Assert.Equal(1, week.Activity.Last().Reviews);
+        Assert.Equal(0, week.Activity.Last().NewCards);
+        Assert.Equal(1, week.Listening);
+        Assert.Equal(1, week.Sentences.Introduced);
+        Assert.Equal(2, week.TotalReviews);
+        Assert.Equal(1, week.Upcoming[0].Count);
+        var month = await ProgressDashboard.Load(db, study, u, 30, default);
+        Assert.Equal(30, month.Activity.Count);
+        Assert.Equal(2, month.Ratings.Total);
+        Assert.Equal(50d, month.Ratings.RecallPercent!.Value);
+        Assert.Equal(1, month.Activity.Sum(x => x.NewCards));
+        Assert.Equal(1, month.Reading);
+    }
+
     private sealed class MutableClock : TimeProvider
     {
         public DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
