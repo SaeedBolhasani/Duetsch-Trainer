@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "a1-day-01",
+  "title": "Sich kennenlernen — Introductions",
+  "cards": [
+    {"id":"a1-d01-s01","kind":"sentence","german":"Guten Tag! Wie geht es Ihnen?","meaning":"Good day! How are you? (formal)","tip":"Use Ihnen when speaking politely to someone you don't know.","pattern":"Wie geht es + dative pronoun?","examples":["Wie geht es dir? (informal)"]},
+    {"id":"a1-d01-s02","kind":"sentence","german":"Mir geht es gut, danke.","meaning":"I'm doing well, thank you.","pattern":"Mir geht es + adjective.","examples":["Mir geht es sehr gut."]},
+    {"id":"a1-d01-s03","kind":"sentence","german":"Ich komme aus dem Iran.","meaning":"I come from Iran.","tip":"Aus takes the dative: der Iran → dem Iran.","pattern":"Ich komme aus + place."},
+    {"id":"a1-d01-s04","kind":"sentence","german":"Ich spreche ein bisschen Deutsch.","meaning":"I speak a little German.","pattern":"Ich spreche + language.","examples":["Ich spreche Englisch."]},
+    {"id":"a1-d01-s05","kind":"sentence","german":"Ich möchte in Deutschland studieren.","meaning":"I would like to study in Germany.","tip":"With möchte, the other verb is an infinitive at the end.","pattern":"Ich möchte + ... + infinitive.","examples":["Ich möchte Deutsch lernen.","Ich möchte in Deutschland arbeiten."]},
+    {"id":"a1-d01-s06","kind":"sentence","german":"Ich bin Softwareentwickler.","meaning":"I am a software developer.","tip":"Professions after sein usually have no article.","examples":["Ich bin Student."]},
+    {"id":"a1-d01-s07","kind":"sentence","german":"Können Sie das bitte wiederholen?","meaning":"Could you please repeat that? (formal)","pattern":"Können Sie bitte + ... + infinitive?","examples":["Können Sie bitte langsamer sprechen?"]},
+    {"id":"a1-d01-s08","kind":"sentence","german":"Das habe ich nicht verstanden.","meaning":"I didn't understand that.","tip":"The past participle verstanden is at the end."},
+    {"id":"a1-d01-s09","kind":"sentence","german":"Ich lerne jeden Tag Deutsch.","meaning":"I learn German every day.","pattern":"Ich lerne + time expression + subject.","examples":["Ich lerne jeden Morgen Deutsch."]},
+    {"id":"a1-d01-s10","kind":"sentence","german":"Freut mich, Sie kennenzulernen.","meaning":"Nice to meet you. (formal)","examples":["Freut mich, dich kennenzulernen. (informal)"]},
+    {"id":"a1-d01-w01","kind":"vocabulary","german":"die Universität","meaning":"university","tip":"Plural: die Universitäten.","examples":["Ich studiere an einer Universität."]},
+    {"id":"a1-d01-w02","kind":"vocabulary","german":"die Möglichkeit","meaning":"possibility; opportunity","tip":"Plural: die Möglichkeiten.","examples":["Das ist eine gute Möglichkeit."]},
+    {"id":"a1-d01-w03","kind":"vocabulary","german":"die Arbeit","meaning":"work","examples":["Ich gehe zur Arbeit."]},
+    {"id":"a1-d01-w04","kind":"vocabulary","german":"verstehen","meaning":"to understand","examples":["Ich verstehe das nicht."]},
+    {"id":"a1-d01-w05","kind":"vocabulary","german":"wiederholen","meaning":"to repeat","examples":["Bitte wiederholen Sie das."]}
+  ]
+}

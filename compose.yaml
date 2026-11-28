@@ -1,0 +1,22 @@
+services:
+  trainer:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TRAINER_DB: /data/trainer.db
+      TRAINER_LESSONS: /app/lessons
+    volumes:
+      - trainer-data:/data
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  trainer-data:

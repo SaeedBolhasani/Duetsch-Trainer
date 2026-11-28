@@ -1,0 +1,1 @@
+<Solution><Folder Name="/src/"><Project Path="src/DeutschTrainer.Core/DeutschTrainer.Core.csproj"/><Project Path="src/DeutschTrainer.Bot/DeutschTrainer.Bot.csproj"/></Folder><Folder Name="/tests/"><Project Path="tests/DeutschTrainer.Tests/DeutschTrainer.Tests.csproj"/></Folder></Solution>

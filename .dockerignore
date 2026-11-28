@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+**/bin
+**/obj
+data
+backups
+*.pem
+TestResults
+.vs

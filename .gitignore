@@ -1,6 +1,9 @@
 .env
 .env.*
 !.env.example
+*.key
+*.pfx
+*.p12
 **/bin/
 **/obj/
 data/
@@ -9,8 +12,5 @@ backups/
 *.db-wal
 *.db-shm
 *.pem
-*.key
-*.pfx
-*.p12
 TestResults/
 .vs/

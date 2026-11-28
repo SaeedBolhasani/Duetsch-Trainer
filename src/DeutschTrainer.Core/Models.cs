@@ -1,0 +1,86 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace DeutschTrainer.Core;
+
+public enum CardKind { Sentence, Vocabulary }
+public enum Exercise { Reading, Listening, Speaking }
+public enum Rating { Again = 1, Hard, Good, Easy }
+
+public sealed class Card
+{
+    public string Id { get; set; } = "";
+    public string LessonId { get; set; } = "";
+    public CardKind Kind { get; set; }
+    public int Order { get; set; }
+    public string German { get; set; } = "";
+    public string Meaning { get; set; } = "";
+    public string? Tip { get; set; }
+    public string? Pattern { get; set; }
+    public string? Examples { get; set; }
+}
+public sealed class Learner
+{
+    public long Id { get; set; }
+    public string TimeZone { get; set; } = "Asia/Tehran";
+    public int? ReminderMinute { get; set; } = 18 * 60;
+    public string? LastReminderDate { get; set; }
+    public Exercise? PreferredMode { get; set; }
+    public string? ActiveCardId { get; set; }
+    public string? PromptToken { get; set; }
+    public Exercise ActiveMode { get; set; }
+    public bool Revealed { get; set; }
+}
+public sealed class Progress
+{
+    public long LearnerId { get; set; }
+    public string CardId { get; set; } = "";
+    public double Stability { get; set; }
+    public double Difficulty { get; set; }
+    public DateTime DueUtc { get; set; }
+    public DateTime LastReviewUtc { get; set; }
+    public int Reviews { get; set; }
+    public int Lapses { get; set; }
+}
+public sealed class ReviewLog
+{
+    public string Id { get; set; } = ""; // unique prompt token, prevents double rating
+    public long LearnerId { get; set; }
+    public string CardId { get; set; } = "";
+    public DateTime ReviewedUtc { get; set; }
+    public DateTime DueUtc { get; set; }
+    public string LocalDate { get; set; } = "";
+    public Rating Rating { get; set; }
+    public Exercise Mode { get; set; }
+    public bool FirstReview { get; set; }
+    public double Stability { get; set; }
+    public double Difficulty { get; set; }
+}
+public sealed class AudioEntry
+{
+    public string Key { get; set; } = "";
+    public string FileId { get; set; } = "";
+}
+public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(options)
+{
+    public DbSet<Card> Cards => Set<Card>();
+    public DbSet<Learner> Learners => Set<Learner>();
+    public DbSet<Progress> Progress => Set<Progress>();
+    public DbSet<ReviewLog> Reviews => Set<ReviewLog>();
+    public DbSet<AudioEntry> Audio => Set<AudioEntry>();
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Learner>().Property(x => x.Id).ValueGeneratedNever();
+        b.Entity<Progress>().HasKey(x => new { x.LearnerId, x.CardId });
+        b.Entity<Progress>().Property(x => x.DueUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        b.Entity<Progress>().Property(x => x.LastReviewUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        b.Entity<ReviewLog>().Property(x => x.ReviewedUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        b.Entity<ReviewLog>().Property(x => x.DueUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        b.Entity<Progress>().HasIndex(x => new { x.LearnerId, x.DueUtc });
+        b.Entity<ReviewLog>().HasIndex(x => new { x.LearnerId, x.LocalDate });
+        b.Entity<AudioEntry>().HasKey(x => x.Key);
+        b.Entity<Progress>().HasOne<Card>().WithMany().HasForeignKey(x => x.CardId);
+        b.Entity<Progress>().HasOne<Learner>().WithMany().HasForeignKey(x => x.LearnerId);
+        b.Entity<ReviewLog>().HasOne<Card>().WithMany().HasForeignKey(x => x.CardId);
+        b.Entity<ReviewLog>().HasOne<Learner>().WithMany().HasForeignKey(x => x.LearnerId);
+    }
+}
