@@ -10,6 +10,14 @@ The dashboard shows daily new and repeat reviews, self-rated recall distribution
 
 Charts are PNG images generated locally using Python Pillow and DejaVu fonts installed by Docker; no learning history is sent to an external chart service. If rendering is unavailable, the bot displays the same statistics as text. No database migration is needed.
 
+## Immediate retry queue
+
+Again returns a card after two other rated cards; Hard after five. A ready retry takes precedence over due or new cards. If the ordinary queue runs out, pending cards return immediately until all are rated Good or Easy. No additional daily new-card allowance is consumed. The queue persists in SQLite across pauses, restarts and mode changes.
+
+The first rating updates FSRS and review statistics as usual; immediate retries do not create additional FSRS reviews or boost stability. After a successful retry, the original conservative interval starts from the successful recall; an Again retry caps that interval at ten minutes. Dashboard and reminders show pending retries separately from due reviews. Progress export includes the queue.
+
+An additive SQLite table is created automatically at startup. No manual migration is needed.
+
 ## Rich study cards
 
 Reading and listening cards carry German audio inside the same Telegram message as the prompt and inline controls. Revealing adds the translation, grammar tip, pattern, examples and four FSRS ratings; selecting normal/slow replaces the audio using its cached Telegram file ID. Speaking prompts hide the German audio until reveal so they remain genuine recall exercises. Long answers that exceed the Telegram audio-caption limit offer a Full notes button; use either speed button to return to the audio card.
