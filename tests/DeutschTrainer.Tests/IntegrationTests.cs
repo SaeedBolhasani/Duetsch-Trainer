@@ -157,6 +157,36 @@ public sealed class IntegrationTests : IAsyncLifetime
         Assert.Equal(0, transport.Uploads);
     }
 
+    [Fact]
+    public async Task ResumeKeepsRevealedCardWhenTelegramMessageIsMissing()
+    {
+        string token;
+        await using (var db = new TrainerDb(Options))
+        {
+            await Import(db, Sample());
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(123, "UTC", 1080, default);
+            Assert.Equal("s1", (await study.Next(u, 10, 5, default))!.Id);
+            token = u.PromptToken!;
+            u.Revealed = true;
+            await db.SaveChangesAsync();
+        }
+        await using (var db = new TrainerDb(Options))
+        {
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(123, "UTC", 1080, default);
+            Assert.Null(await db.PromptMessages.FindAsync(123L));
+            Assert.Equal("s1", (await study.Next(u, 10, 5, default))!.Id);
+            Assert.Equal(token, u.PromptToken);
+            Assert.True(u.Revealed);
+            db.PromptMessages.Add(new PromptMessage { LearnerId = u.Id, MessageId = 100, HasAudio = true });
+            await db.SaveChangesAsync();
+            Assert.NotNull(await study.Rate(u, token, Rating.Good, default));
+            Assert.Null(await study.Rate(u, token, Rating.Good, default));
+            Assert.Single(await db.Reviews.ToListAsync());
+        }
+    }
+
     private sealed class MutableClock : TimeProvider
     {
         public DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
