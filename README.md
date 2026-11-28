@@ -4,7 +4,7 @@ Personal German sentence and vocabulary practice via Telegram. .NET 10, Telegram
 
 ## Menu and progress dashboard
 
-Send /start or /menu once after upgrading to display the persistent Telegram reply keyboard (Review, Progress, Practice mode, Pause, Settings and Help). The keyboard does not replace the inline flashcard controls. /stats or /progress opens the seven-day dashboard; use its buttons or /stats 30 to switch to 30 days.
+The bot sends the persistent Telegram reply keyboard (Review, Progress, Practice mode, Pause, Settings and Help) to registered, allowlisted learners on startup and with daily reminders. /start, /menu, manually typed commands and unrecognized text restore the keyboard if chat history was cleared. Telegram does not notify bots when a user clears history or merely opens the chat, so send /start or any text if that happens between restarts. The keyboard does not replace the inline flashcard controls. /stats or /progress opens the seven-day dashboard; use its buttons or /stats 30 to switch to 30 days.
 
 The dashboard shows daily new and repeat reviews, self-rated recall distribution, introduced sentence/vocabulary coverage, and the next seven local calendar days of scheduled reviews (excluding overdue cards, which are reported separately). Mode counts and recall rate refer to the selected period; deck coverage, streak, due now and total reviews are current/all-time. Recall counts Hard, Good and Easy as recalled and is not a proficiency or speech-accuracy score. Zero-history days are included.
 
