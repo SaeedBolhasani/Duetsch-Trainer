@@ -16,6 +16,8 @@ builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddDbContext<TrainerDb>(o => o.UseSqlite(new SqliteConnectionStringBuilder { DataSource = settings.Database, ForeignKeys = true }.ToString()));
 builder.Services.AddSingleton(new TelegramBotClient(settings.Token));
-builder.Services.AddSingleton<ISpeech>(_ => new AzureSpeech(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, settings.Region, settings.SpeechKey, settings.Voice));
+builder.Services.AddSingleton<ISpeech>(_ => settings.SpeechProvider == "edge"
+    ? new EdgeSpeech(settings.Voice)
+    : new AzureSpeech(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, settings.Region, settings.SpeechKey, settings.Voice));
 builder.Services.AddHostedService<TrainerWorker>();
 await builder.Build().RunAsync();

@@ -10,6 +10,11 @@ COPY tests/ tests/
 RUN dotnet test DeutschTrainer.slnx -c Release --no-restore
 RUN dotnet publish src/DeutschTrainer.Bot/DeutschTrainer.Bot.csproj -c Release --no-restore -o /out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates \
+    && python3 -m venv /opt/speech \
+    && /opt/speech/bin/pip install --no-cache-dir edge-tts==7.3.1 \
+    && rm -rf /var/lib/apt/lists/*
+ENV PATH="/opt/speech/bin:${PATH}"
 WORKDIR /app
 COPY --from=build /out/ ./
 COPY lessons/ ./lessons/

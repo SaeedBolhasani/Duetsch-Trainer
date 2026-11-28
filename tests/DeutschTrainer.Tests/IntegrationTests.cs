@@ -85,6 +85,22 @@ public sealed class IntegrationTests : IAsyncLifetime
             Assert.Equal(4, speech.Calls);
         }
     }
+    [Fact]
+    public async Task ChangingSpeechProviderDoesNotReuseAnotherProvidersAudio()
+    {
+        await using var db = new TrainerDb(Options);
+        var transport = new FakeTransport();
+        var first = new FakeSpeech { Identity = "azure" };
+        var second = new FakeSpeech { Identity = "edge" };
+        await new AudioService(db, first, transport, "bot").Send(1, "Hallo", false, default);
+        await new AudioService(db, second, transport, "bot").Send(1, "Hallo", false, default);
+        await new AudioService(db, second, transport, "bot").Send(1, "Hallo", false, default);
+        Assert.Equal(1, first.Calls);
+        Assert.Equal(1, second.Calls);
+        Assert.Equal(1, transport.Hits);
+        Assert.Equal(2, await db.Audio.CountAsync());
+    }
+
     private sealed class MutableClock : TimeProvider
     {
         public DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
@@ -92,7 +108,7 @@ public sealed class IntegrationTests : IAsyncLifetime
     }
     private sealed class FakeSpeech : ISpeech
     {
-        public int Calls; public string CacheIdentity => "fake";
+        public int Calls; public string Identity = "fake"; public string CacheIdentity => Identity;
         public Task<byte[]> Generate(string text, bool slow, CancellationToken ct) { Calls++; return Task.FromResult(new byte[] {1}); }
     }
     private sealed class FakeTransport : IAudioTransport

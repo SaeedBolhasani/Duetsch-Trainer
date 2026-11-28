@@ -1,10 +1,10 @@
 # Deutsch Trainer
 
-Personal German sentence and vocabulary practice via Telegram. .NET 10, Telegram.Bot, EF Core SQLite, FSRS-6 and Azure neural speech. One polling worker, no inbound port or separate services. English meanings and instructions by default.
+Personal German sentence and vocabulary practice via Telegram. .NET 10, Telegram.Bot, EF Core SQLite, FSRS-6 and German neural speech via Edge TTS. One polling worker, no inbound port or separate services. English meanings and instructions by default.
 
 ## First run on Ubuntu / Hassan's server
 
-Prerequisites: Docker Engine + Compose v2, outbound HTTPS to Telegram and Azure Speech, enough disk for .NET container builds. No domain or TLS certificate is needed. Use a dedicated bot from [@BotFather](https://t.me/BotFather), not an existing bot with a webhook. Create a Speech resource in Azure, then get the key and resource region. The default voice is `de-DE-KatjaNeural`; change it if you prefer another German neural voice. Speech synthesis can incur charges. Only imported German text is sent to Azure, not recordings or translations.
+Prerequisites: Docker Engine + Compose v2, outbound HTTPS/WebSocket access to Telegram and Microsoft Edge's speech service, enough disk for .NET container builds. No domain or TLS certificate is needed. Use a dedicated bot from [@BotFather](https://t.me/BotFather), not an existing bot with a webhook. Speech defaults to `edge-tts` with `de-DE-KatjaNeural`: no account, login or API key is needed. It uses an unofficial online integration, so service changes may require updating the pinned package. Only German text is sent for synthesis, not recordings or translations.
 
 Clone directly on the server (Git, Docker Engine and Compose v2 must already be installed):
 
@@ -34,7 +34,7 @@ nano .env
 ./scripts/deploy.sh
 ```
 
-Set the actual bot token, your numeric Telegram ID(s), Speech key/region and local reminder settings in `.env`. If you do not know your Telegram user ID, temporarily configure a dummy numeric allowed ID (e.g. 1), start the bot, privately send `/whoami`, then update the allowlist and rerun deployment. Do not commit or share `.env`. The bot will refuse study access from unlisted users, including all group chats. `/whoami` only exposes the sender's own ID. All allowlisted users may import into the shared content catalog; review histories remain separate.
+Set the actual bot token, your numeric Telegram ID(s) and local reminder settings in `.env`. No voice credentials are required. Existing `.env` files automatically use Edge unless `TRAINER_SPEECH_PROVIDER=azure` is explicitly set; old Azure keys are ignored in Edge mode. To use Azure instead, set `TRAINER_SPEECH_PROVIDER=azure`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` and optionally `AZURE_SPEECH_VOICE`. If you do not know your Telegram user ID, temporarily configure a dummy numeric allowed ID (e.g. 1), start the bot, privately send `/whoami`, then update the allowlist and rerun deployment. Do not commit or share `.env`. The bot will refuse study access from unlisted users, including all group chats. `/whoami` only exposes the sender's own ID. All allowlisted users may import into the shared content catalog; review histories remain separate.
 
 ```sh
 docker compose logs -f trainer
@@ -46,7 +46,7 @@ The first build runs tests before starting the container. Persistent data lives 
 
 ## Local development
 
-Install .NET 10 SDK. From root:
+Install .NET 10 SDK. For local Edge audio, also install Python and `pip install edge-tts==7.3.1` with the `edge-tts` command on PATH (Docker includes this). From root:
 
 ```sh
 dotnet restore DeutschTrainer.slnx
@@ -95,11 +95,11 @@ Use stable globally unique card IDs, `sentence` or `vocabulary` kinds, and nonem
 - `DeutschTrainer.Bot`: composition root, environment configuration, sequential polling, private chat routing, Telegram audio adapter and reminders. Polling and reminders share a serialized loop, avoiding SQLite writer contention. Long-poll timeout is 20 seconds, and external calls can delay reminders. Polling acknowledges failed updates after logging their type; use `/review` to recover a persisted prompt. A Telegram send and DB write cannot be one transaction; after a crash, duplicate messages are possible, duplicate ratings are guarded.
 - `DeutschTrainer.Tests`: unit tests and SQLite integration tests using the real EF provider with an in-memory database; fake speech/Telegram audio transport for deterministic cache tests. Tests do not require live credentials.
 - FSRS-6: default 21 weights from the [published model](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm), 90% target retention, simplified scheduling policy (10-minute Again, 30-minute first Hard, integer-day successful reviews, no optimizer/fuzz/Anki-specific learning state). Not an exact Anki scheduler port. FSRS memory states are stored, along with review log for future parameter optimization. This implementation has not been cross-validated against an upstream FSRS engine yet.
-- Speech: Azure [REST API](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech) and SSML, normal 0%, slow -25%, 24 kHz MP3. Cache key includes bot ID, provider/voice/format/version, speed and text; store returned Telegram `file_id`, not `file_unique_id`. On invalid cached file ID, regenerate once. Network/rate-limit errors are not treated as invalid cache entries. Audio title and filename never contain the German answer.
+- Speech: [edge-tts](https://github.com/rany2/edge-tts) 7.3.1 runs as a subprocess without a shell, normal 0%, slow -25%, 24 kHz MP3, with a 45-second timeout. Docker installs its isolated Python environment. Azure remains optional through the existing provider. Cache key includes bot ID, provider/voice/format/version, speed and text; store returned Telegram `file_id`, not `file_unique_id`. Switching providers generates separate cache entries. On invalid cached file ID, regenerate once. Network/rate-limit errors are not treated as invalid cache entries. Audio title and filename never contain the German answer.
 
 ## Acceptance checklist before daily use
 
-1. Docker build passes on the target server. The local Release xUnit suite passed all 17 tests on 2026-11-28, and a Release publish build succeeded with .NET SDK 10.0.404.
+1. Docker build passes on the target server. The local Release xUnit suite passed all 18 tests on 2026-11-28, and a Release publish build succeeded with .NET SDK 10.0.404.
 2. Authorized and unauthorized users tested, group access denied.
 3. Import sample twice, rate one card, restart container, verify `/stats` and persisted review; old rating button cannot double-count.
 4. Try both audio speeds and ensure natural pronunciation; replay to exercise cached ID. Verify that a listening prompt does not expose the answer as a title.
@@ -107,4 +107,4 @@ Use stable globally unique card IDs, `sentence` or `vocabulary` kinds, and nonem
 6. Set a nearby reminder time; test `/reminder off`, timezone and restart.
 7. Export and backup, then verify archive integrity and practice a restore on a separate test deployment.
 
-Validated on 2026-11-28: all 17 Release tests passed, and the bot's Release publish build succeeded. Live Telegram/Azure behavior and Docker runtime operation have not been verified. No server deployment has been performed. The first deployment builds and tests before starting the service.
+Validated on 2026-11-28: all 18 Release tests passed, and the bot's Release publish build succeeded. The C# Edge provider generated normal and slow German MP3s against the live service without credentials. Live Telegram delivery still needs a check on your server. The deployment builds and tests before starting the service.
