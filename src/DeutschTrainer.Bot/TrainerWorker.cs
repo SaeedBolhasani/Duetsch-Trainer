@@ -17,6 +17,9 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
         {
             var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
             await db.Database.EnsureCreatedAsync(ct);
+            // Additive schema upgrade for existing v0.1 databases created with EnsureCreated.
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TABLE IF NOT EXISTS PromptMessages (LearnerId INTEGER NOT NULL PRIMARY KEY, MessageId INTEGER NOT NULL, HasAudio INTEGER NOT NULL, Slow INTEGER NOT NULL);", ct);
             await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
             // Explicit import via Telegram for user-created lessons; seed sample only once.
             if (!await db.Cards.AnyAsync(ct) && Directory.Exists(config.LessonDirectory))
