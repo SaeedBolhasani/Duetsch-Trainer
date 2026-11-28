@@ -180,7 +180,8 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 var progress = await db.Progress.AsNoTracking().Where(p => p.LearnerId == id).ToListAsync(ct);
                 var reviews = await db.Reviews.AsNoTracking().Where(r => r.LearnerId == id).OrderBy(r => r.ReviewedUtc).ToListAsync(ct);
                 var cards = await db.Cards.AsNoTracking().Where(c => db.Progress.Any(p => p.LearnerId == id && p.CardId == c.Id)).ToListAsync(ct);
-                using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, progress, reviews, cards }, Lessons.Json)))
+                var retries = await db.RetryCards.AsNoTracking().Where(r => r.LearnerId == id).OrderBy(r => r.QueueOrder).ToListAsync(ct);
+                using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, progress, reviews, cards, retries }, Lessons.Json)))
                     await bot.SendDocument(id, InputFile.FromStream(stream, "deutsch-progress.json"), cancellationToken: ct);
                 break;
             default:
@@ -283,11 +284,13 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         var token = u.PromptToken!;
         var speed = new[] { Button(slow ? "🔊 Normal" : "✓ Normal", "normal", token),
                             Button(slow ? "✓ Slow" : "🐢 Slow", "slow", token) };
+        bool retry = await db.RetryCards.AnyAsync(r => r.LearnerId == u.Id && r.CardId == c.Id, ct);
+        string prefix = retry ? "🔁 Retry · Recall it again\n\n" : "";
         string text;
         var rows = new List<InlineKeyboardButton[]>();
         if (u.Revealed)
         {
-            text = Answer(c);
+            text = prefix + Answer(c);
             rows.Add(speed);
             if (text.Length > 1000 && !fullNotes)
                 rows.Add([Button("📋 Full notes", "details", token)]);
@@ -296,12 +299,12 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         }
         else
         {
-            text = u.ActiveMode switch
+            text = prefix + (u.ActiveMode switch
             {
                 Exercise.Listening => "🎧 Listening recall\n\nListen and recall the meaning before revealing.",
                 Exercise.Speaking => "🗣 Speaking recall\n\nSay this in German, or record a voice message.\n\n" + c.Meaning,
                 _ => "📖 Reading recall\n\n" + c.German + "\n\nRead aloud and recall the meaning."
-            };
+            });
             if (u.ActiveMode != Exercise.Speaking) rows.Add(speed);
             rows.Add([Button("Reveal answer", "reveal", token)]);
         }
