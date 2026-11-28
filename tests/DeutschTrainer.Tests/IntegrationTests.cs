@@ -101,6 +101,62 @@ public sealed class IntegrationTests : IAsyncLifetime
         Assert.Equal(2, await db.Audio.CountAsync());
     }
 
+    [Fact]
+    public async Task ActiveTelegramMessageSurvivesRatingAndContextRestart()
+    {
+        string oldToken;
+        await using (var db = new TrainerDb(Options))
+        {
+            await Import(db, Sample());
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(123, "UTC", 1080, default);
+            await study.Next(u, 10, 5, default);
+            oldToken = u.PromptToken!;
+            u.Revealed = true;
+            db.PromptMessages.Add(new PromptMessage { LearnerId = u.Id, MessageId = 42, HasAudio = true, Slow = true });
+            await db.SaveChangesAsync();
+            Assert.NotNull(await study.Rate(u, oldToken, Rating.Good, default));
+            Assert.NotNull(await study.Next(u, 10, 5, default));
+            Assert.NotEqual(oldToken, u.PromptToken);
+        }
+        await using (var db = new TrainerDb(Options))
+        {
+            var u = (await db.Learners.FindAsync(123L))!;
+            var prompt = (await db.PromptMessages.FindAsync(123L))!;
+            Assert.Equal(42, prompt.MessageId);
+            Assert.True(prompt.HasAudio);
+            Assert.True(prompt.Slow);
+            Assert.Null(await new Study(db, clock).Rate(u, oldToken, Rating.Good, default));
+            Assert.Equal(1, await db.Reviews.CountAsync());
+        }
+    }
+
+    [Fact]
+    public async Task RichAudioPresenterReusesIdsAndRegeneratesOnlyInvalidFiles()
+    {
+        await using var db = new TrainerDb(Options);
+        var speech = new FakeSpeech();
+        var transport = new FakeTransport();
+        var service = new AudioService(db, speech, transport, "rich");
+        int uploads = 0, hits = 0;
+        bool invalid = false;
+        Task<string?> Cached(string id, CancellationToken ct)
+        { hits++; return Task.FromResult(invalid ? null : id); }
+        Task<string> Upload(byte[] bytes, CancellationToken ct)
+        { return Task.FromResult("rich-file" + ++uploads); }
+        await service.Send("Hallo", false, Cached, Upload, default);
+        await service.Send("Hallo", false, Cached, Upload, default);
+        await service.Send("Hallo", true, Cached, Upload, default);
+        Assert.Equal(2, speech.Calls);
+        Assert.Equal(1, hits);
+        invalid = true;
+        await service.Send("Hallo", false, Cached, Upload, default);
+        Assert.Equal(3, speech.Calls);
+        Assert.Equal(3, uploads);
+        Assert.Equal(2, await db.Audio.CountAsync());
+        Assert.Equal(0, transport.Uploads);
+    }
+
     private sealed class MutableClock : TimeProvider
     {
         public DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
