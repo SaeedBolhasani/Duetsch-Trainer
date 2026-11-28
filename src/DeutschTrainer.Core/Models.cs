@@ -60,6 +60,14 @@ public sealed class AudioEntry
     public string Key { get; set; } = "";
     public string FileId { get; set; } = "";
 }
+// A single persistent Telegram study message; independent of FSRS prompt state.
+public sealed class PromptMessage
+{
+    public long LearnerId { get; set; }
+    public int MessageId { get; set; }
+    public bool HasAudio { get; set; }
+    public bool Slow { get; set; }
+}
 public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(options)
 {
     public DbSet<Card> Cards => Set<Card>();
@@ -67,6 +75,7 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
     public DbSet<Progress> Progress => Set<Progress>();
     public DbSet<ReviewLog> Reviews => Set<ReviewLog>();
     public DbSet<AudioEntry> Audio => Set<AudioEntry>();
+    public DbSet<PromptMessage> PromptMessages => Set<PromptMessage>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Learner>().Property(x => x.Id).ValueGeneratedNever();
@@ -78,6 +87,8 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
         b.Entity<Progress>().HasIndex(x => new { x.LearnerId, x.DueUtc });
         b.Entity<ReviewLog>().HasIndex(x => new { x.LearnerId, x.LocalDate });
         b.Entity<AudioEntry>().HasKey(x => x.Key);
+        b.Entity<PromptMessage>().HasKey(x => x.LearnerId);
+        b.Entity<PromptMessage>().Property(x => x.LearnerId).ValueGeneratedNever();
         b.Entity<Progress>().HasOne<Card>().WithMany().HasForeignKey(x => x.CardId);
         b.Entity<Progress>().HasOne<Learner>().WithMany().HasForeignKey(x => x.LearnerId);
         b.Entity<ReviewLog>().HasOne<Card>().WithMany().HasForeignKey(x => x.CardId);
