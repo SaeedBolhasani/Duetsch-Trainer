@@ -2,6 +2,14 @@
 
 Personal German sentence and vocabulary practice via Telegram. .NET 10, Telegram.Bot, EF Core SQLite, FSRS-6 and German neural speech via Edge TTS. One polling worker, no inbound port or separate services. English meanings and instructions by default.
 
+## Rich study cards
+
+Reading and listening cards carry German audio inside the same Telegram message as the prompt and inline controls. Revealing adds the translation, grammar tip, pattern, examples and four FSRS ratings; selecting normal/slow replaces the audio using its cached Telegram file ID. Speaking prompts hide the German audio until reveal so they remain genuine recall exercises. Long answers that exceed the Telegram audio-caption limit offer a Full notes button; use either speed button to return to the audio card.
+
+Rating immediately advances to the next card without separate confirmation messages. The bot edits the active Telegram message whenever possible and sends a replacement while retiring the previous message when switching between text and media. A persistent active-message record protects against old callbacks and survives restarts. Telegram can refuse deletion of older messages; in that case the bot attempts to remove their keyboard, and stale tokens are still rejected.
+
+Existing databases receive an additive PromptMessages table automatically at startup; no learning-progress reset or manual migration is needed. Old v0.1 messages that are not tracked by the new bot may remain in chat history.
+
 ## First run on Ubuntu / Hassan's server
 
 Prerequisites: Docker Engine + Compose v2, outbound HTTPS/WebSocket access to Telegram and Microsoft Edge's speech service, enough disk for .NET container builds. No domain or TLS certificate is needed. Use a dedicated bot from [@BotFather](https://t.me/BotFather), not an existing bot with a webhook. Speech defaults to `edge-tts` with `de-DE-KatjaNeural`: no account, login or API key is needed. It uses an unofficial online integration, so service changes may require updating the pinned package. Only German text is sent for synthesis, not recordings or translations.
