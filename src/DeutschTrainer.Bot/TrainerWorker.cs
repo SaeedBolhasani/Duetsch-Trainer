@@ -20,6 +20,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             // Additive schema upgrade for existing v0.1 databases created with EnsureCreated.
             await db.Database.ExecuteSqlRawAsync(
                 "CREATE TABLE IF NOT EXISTS PromptMessages (LearnerId INTEGER NOT NULL PRIMARY KEY, MessageId INTEGER NOT NULL, HasAudio INTEGER NOT NULL, Slow INTEGER NOT NULL);", ct);
+            await db.EnsureRetrySchemaAsync(ct);
             await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
             // Explicit import via Telegram for user-created lessons; seed sample only once.
             if (!await db.Cards.AnyAsync(ct) && Directory.Exists(config.LessonDirectory))
@@ -96,7 +97,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             try
             {
                 var stats = await study.Stats(u, ct);
-                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due. Use /review to practice.", replyMarkup: BotHandler.MainMenu(), cancellationToken: ct);
+                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due · {stats.PendingRetries} cards to retry. Use /review to practice.", replyMarkup: BotHandler.MainMenu(), cancellationToken: ct);
                 u.LastReminderDate = Study.LocalDate(u, now); await db.SaveChangesAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
