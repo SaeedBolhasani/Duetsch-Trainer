@@ -44,7 +44,7 @@ public static class DashboardRenderer
         return $"📊 Progress · {d.Days} days\n\n" +
             $"🔥 Streak: {s.Streak} days\n" +
             $"Today: {s.TodayReviews} reviews · {s.TodayNew} new · {s.Again} Again\n" +
-            $"Introduced: {s.Learned}/{s.Cards} · Due now: {s.Due}\n" +
+            $"Introduced: {s.Learned}/{s.Cards} · Due now: {s.Due} · To retry: {s.PendingRetries}\n" +
             $"Sentences: {d.Sentences.Introduced}/{d.Sentences.Total} · Vocabulary: {d.Vocabulary.Introduced}/{d.Vocabulary.Total}\n" +
             $"Period: {d.Ratings.Total} reviews · Self-rated recall: {recall}\n" +
             $"Again {d.Ratings.Again} · Hard {d.Ratings.Hard} · Good {d.Ratings.Good} · Easy {d.Ratings.Easy}\n" +
