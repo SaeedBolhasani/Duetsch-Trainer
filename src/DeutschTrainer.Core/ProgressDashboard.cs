@@ -43,11 +43,13 @@ public static class ProgressDashboard
             .Select(p => new { p.CardId, p.DueUtc }).ToListAsync(ct);
         var introduced = progress.Select(x => x.CardId).ToHashSet();
         Coverage Count(CardKind kind) => new(cards.Count(x => x.Kind == kind && introduced.Contains(x.Id)), cards.Count(x => x.Kind == kind));
-        // Future dates are a snapshot, not a forecast of future ratings; overdue cards are counted separately.
+        var retryIds = (await db.RetryCards.AsNoTracking().Where(r => r.LearnerId == learner.Id)
+            .Select(r => r.CardId).ToListAsync(ct)).ToHashSet();
+        // Pending retries and overdue cards are counted separately.
         var upcoming = Enumerable.Range(0, 7).Select(i =>
         {
             var date = today.AddDays(i);
-            return new DueDay(Day(date), progress.Count(p => p.DueUtc > now &&
+            return new DueDay(Day(date), progress.Count(p => !retryIds.Contains(p.CardId) && p.DueUtc > now &&
                 DateOnly.FromDateTime(Study.LocalNow(learner, p.DueUtc)) == date));
         }).ToArray();
         return new(days, summary, Count(CardKind.Sentence), Count(CardKind.Vocabulary), activity, totals,
