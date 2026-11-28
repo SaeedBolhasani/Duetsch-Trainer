@@ -14,7 +14,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
 {
     private static InlineKeyboardButton Button(string title, string action, string token) => InlineKeyboardButton.WithCallbackData(title, $"{action}:{token}");
     private static InlineKeyboardMarkup ReviewButton() =>
-        new(new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") });
+        new(new[] { new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") } });
     private Task<Message> Text(long id, string text, CancellationToken ct, InlineKeyboardMarkup? keys = null) =>
         bot.SendMessage(id, text, replyMarkup: keys, cancellationToken: ct);
     public async Task Handle(Update update, CancellationToken ct)
