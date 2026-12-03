@@ -30,12 +30,23 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     {
         new[] { InlineKeyboardButton.WithCallbackData(days == 7 ? "✓ 7 days" : "7 days", "progress:7"),
                 InlineKeyboardButton.WithCallbackData(days == 30 ? "✓ 30 days" : "30 days", "progress:30") },
-        new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") }
+        new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review"), InlineKeyboardButton.WithCallbackData("‹ Back", "back:menu") }
     });
-    private static InlineKeyboardMarkup ModeKeys() => new(new[]
+    private static InlineKeyboardButton Choice(string label, string action, bool selected) =>
+        InlineKeyboardButton.WithCallbackData((selected ? "◉  " : "○  ") + label, action);
+    private static InlineKeyboardMarkup ModeKeys(Learner u, bool fromSettings) => new(new[]
     {
-        new[] { InlineKeyboardButton.WithCallbackData("Mixed", "mode:mixed"), InlineKeyboardButton.WithCallbackData("Reading", "mode:reading") },
-        new[] { InlineKeyboardButton.WithCallbackData("Listening", "mode:listening"), InlineKeyboardButton.WithCallbackData("Speaking", "mode:speaking") }
+        new[] { Choice("Mixed", "mode:mixed:" + (fromSettings ? "settings" : "menu"), u.PreferredMode == null) },
+        new[] { Choice("Reading", "mode:reading:" + (fromSettings ? "settings" : "menu"), u.PreferredMode == Exercise.Reading) },
+        new[] { Choice("Listening", "mode:listening:" + (fromSettings ? "settings" : "menu"), u.PreferredMode == Exercise.Listening) },
+        new[] { Choice("Speaking", "mode:speaking:" + (fromSettings ? "settings" : "menu"), u.PreferredMode == Exercise.Speaking) },
+        new[] { InlineKeyboardButton.WithCallbackData("‹ Back", fromSettings ? "settings" : "back:menu") }
+    });
+    private static InlineKeyboardMarkup SettingsKeys(bool slow) => new(new[]
+    {
+        new[] { InlineKeyboardButton.WithCallbackData("Learning type ›", "mode:settings") },
+        new[] { Choice("Normal", "speed:normal", !slow), Choice("Slow", "speed:slow", slow) },
+        new[] { InlineKeyboardButton.WithCallbackData("‹ Back", "back:menu") }
     });
     private Task<Message> Text(long id, string text, CancellationToken ct, InlineKeyboardMarkup? keys = null) =>
         bot.SendMessage(id, text, replyMarkup: keys, cancellationToken: ct);
@@ -60,10 +71,40 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 await ShowProgress(u, q.Data == "progress:30" ? 30 : 7, ct, q.Message);
                 return;
             }
-            if (q.Data is "mode:mixed" or "mode:reading" or "mode:listening" or "mode:speaking")
+            // Navigation is independent of a flashcard token and must be dispatched first.
+            if (q.Data is "back" or "back:menu" or "menu" or "home")
             {
                 await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
-                await SetMode(u, q.Data[5..], ct);
+                await SendMenu(bot, u.Id, ct);
+                if (q.Message != null) await Retire(u.Id, q.Message.Id, ct);
+                return;
+            }
+            if (q.Data is "settings" or "back:settings")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                await ShowSettings(u, ct, q.Message);
+                return;
+            }
+            if (q.Data is "speed:normal" or "speed:slow")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                await study.SetAudioSpeed(u, q.Data == "speed:slow", ct);
+                await ShowSettings(u, ct, q.Message);
+                return;
+            }
+            if (q.Data is "mode:settings" or "mode:menu")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                await ShowMode(u, q.Data == "mode:settings", ct, q.Message);
+                return;
+            }
+            var modeParts = q.Data?.Split(':') ?? [];
+            if (modeParts.Length is 2 or 3 && modeParts[0] == "mode" &&
+                modeParts[1] is "mixed" or "reading" or "listening" or "speaking")
+            {
+                await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                await SetMode(u, modeParts[1], ct);
+                await ShowMode(u, modeParts.Length == 3 && modeParts[2] == "settings", ct, q.Message);
                 return;
             }
             var parts = q.Data?.Split(':') ?? [];
@@ -81,11 +122,15 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             {
                 case "reveal": await Reveal(u, c, ct); break;
                 case "details":
-                    if (u.Revealed) await Present(u, c, prompt?.Slow ?? false, ct, fullNotes: true);
+                    if (u.Revealed) await Present(u, c, await study.SlowAudio(u, ct), ct, fullNotes: true);
                     break;
+                case "card": case "audio_retry":
+                    await Present(u, c, await study.SlowAudio(u, ct), ct);
+                    break;
+                // Compatibility with cards sent before playback settings moved.
                 case "normal": case "slow":
-                    if (u.Revealed || u.ActiveMode != Exercise.Speaking)
-                        await Present(u, c, parts[0] == "slow", ct);
+                    await study.SetAudioSpeed(u, parts[0] == "slow", ct);
+                    await Present(u, c, await study.SlowAudio(u, ct), ct);
                     break;
                 case "1": case "2": case "3": case "4":
                     var p = await study.Rate(u, parts[1], (Rating)int.Parse(parts[0]), ct);
@@ -137,7 +182,8 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         {
             "▶ Review" => "/review", "📊 Progress" => "/stats",
             "🎯 Practice mode" => "/mode", "⏸ Pause" => "/stop",
-            "⚙ Settings" => "/settings", "📖 Help" => "/help",
+            "⚙ Settings" or "⚙️ Settings" => "/settings", "📖 Help" => "/help",
+            "⬅ Back" or "⬅️ Back" or "🔙 Back" or "‹ Back" or "Back" => "/menu",
             var other => other
         };
         string[] args = input.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -158,14 +204,14 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             case "/review": await Next(user, ct, fresh: true); break;
             case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", ReviewButton(), ct); break;
             case "/mode":
-                if (arg.Length == 0) await Text(id, $"🎯 Practice mode: {user.PreferredMode?.ToString() ?? "Mixed"}", ct, ModeKeys());
-                else await SetMode(user, arg, ct);
+                if (arg.Length != 0 && !await SetMode(user, arg, ct))
+                    { await Text(id, "Choose mixed, reading, listening or speaking.", ct); break; }
+                await ShowMode(user, false, ct);
                 break;
             case "/stats": case "/progress":
                 await ShowProgress(user, arg == "30" ? 30 : 7, ct); break;
             case "/settings":
-                string reminder = user.ReminderMinute is int minute ? $"{minute / 60:00}:{minute % 60:00}" : "Off";
-                await Text(id, $"⚙ Settings\nMode: {user.PreferredMode?.ToString() ?? "Mixed"}\nReminder: {reminder}\nTime zone: {user.TimeZone}\nNew cards/day: {cfg.Sentences} sentences + {cfg.Words} words\n\n/reminder HH:mm or /reminder off\n/timezone Europe/Berlin\n/import — add lesson JSON\n/export — export progress", ct, ModeKeys()); break;
+                await ShowSettings(user, ct); break;
             case "/reminder":
                 if (arg.Equals("off", StringComparison.OrdinalIgnoreCase)) user.ReminderMinute = null;
                 else if (TimeOnly.TryParseExact(arg, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) user.ReminderMinute = time.Hour * 60 + time.Minute;
@@ -181,7 +227,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 var reviews = await db.Reviews.AsNoTracking().Where(r => r.LearnerId == id).OrderBy(r => r.ReviewedUtc).ToListAsync(ct);
                 var cards = await db.Cards.AsNoTracking().Where(c => db.Progress.Any(p => p.LearnerId == id && p.CardId == c.Id)).ToListAsync(ct);
                 var retries = await db.RetryCards.AsNoTracking().Where(r => r.LearnerId == id).OrderBy(r => r.QueueOrder).ToListAsync(ct);
-                using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, progress, reviews, cards, retries }, Lessons.Json)))
+                using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, slowAudio = await study.SlowAudio(user, ct), progress, reviews, cards, retries }, Lessons.Json)))
                     await bot.SendDocument(id, InputFile.FromStream(stream, "deutsch-progress.json"), cancellationToken: ct);
                 break;
             default:
@@ -191,12 +237,40 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 break;
         }
     }
-    private async Task SetMode(Learner user, string arg, CancellationToken ct)
+    private async Task<bool> SetMode(Learner user, string arg, CancellationToken ct)
     {
-        if (arg.Equals("mixed", StringComparison.OrdinalIgnoreCase)) user.PreferredMode = null;
-        else if (Enum.TryParse<Exercise>(arg, true, out var mode) && Enum.IsDefined(mode) && !int.TryParse(arg, out _)) user.PreferredMode = mode;
-        else { await Text(user.Id, "Choose mixed, reading, listening or speaking.", ct, ModeKeys()); return; }
-        Study.Clear(user); await db.SaveChangesAsync(ct); await Next(user, ct, fresh: true);
+        Exercise? selected;
+        if (arg.Equals("mixed", StringComparison.OrdinalIgnoreCase)) selected = null;
+        else if (Enum.TryParse<Exercise>(arg, true, out var mode) && Enum.IsDefined(mode) && !int.TryParse(arg, out _)) selected = mode;
+        else return false;
+        if (user.PreferredMode == selected) return true;
+        user.PreferredMode = selected;
+        // Keep the in-progress card and queue intact. The selected mode applies to
+        // subsequent prompts, without accidentally rating or abandoning this card.
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    private async Task ShowMode(Learner user, bool fromSettings, CancellationToken ct, Message? previous = null) =>
+        await ShowPanel(user.Id, "🎯 Learning type\nChoose one mode. Your selection applies to the next card.", ModeKeys(user, fromSettings), ct, previous);
+
+    private async Task ShowSettings(Learner user, CancellationToken ct, Message? previous = null)
+    {
+        bool slow = await study.SlowAudio(user, ct);
+        string reminder = user.ReminderMinute is int minute ? $"{minute / 60:00}:{minute % 60:00}" : "Off";
+        await ShowPanel(user.Id, $"⚙ Settings\n\nLearning type: {user.PreferredMode?.ToString() ?? "Mixed"}\nAudio speed: {(slow ? "Slow" : "Normal")}\nReminder: {reminder}\nTime zone: {user.TimeZone}\nNew cards/day: {cfg.Sentences} sentences + {cfg.Words} words\n\n/reminder HH:mm or /reminder off\n/timezone Europe/Berlin", SettingsKeys(slow), ct, previous);
+    }
+
+    private async Task ShowPanel(long id, string text, InlineKeyboardMarkup keys, CancellationToken ct, Message? previous)
+    {
+        if (previous?.Text != null)
+        {
+            try { await bot.EditMessageText(id, previous.Id, text, replyMarkup: keys, cancellationToken: ct); return; }
+            catch (ApiRequestException e) when (NotModified(e)) { return; }
+            catch (ApiRequestException e) when (e.ErrorCode == 400) { }
+        }
+        var sent = await Text(id, text, ct, keys);
+        if (previous != null && previous.Id != sent.Id) await Retire(id, previous.Id, ct);
     }
 
     private async Task ShowProgress(Learner user, int days, CancellationToken ct, Message? previous = null)
@@ -241,24 +315,20 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
 
     private async Task Next(Learner u, CancellationToken ct, bool fresh = false)
     {
-        bool resuming = u.ActiveCardId != null;
         var c = await study.Next(u, cfg.Sentences, cfg.Words, ct);
         if (c == null)
         {
             await PresentText(u.Id, "✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due.", ReviewButton(), ct, fresh);
             return;
         }
-        // Default to normal for a new card; resume the active card without losing its state.
-        var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
-        await Present(u, c, resuming && prompt?.Slow == true, ct, fresh: fresh);
+        await Present(u, c, await study.SlowAudio(u, ct), ct, fresh: fresh);
     }
 
     private async Task Reveal(Learner u, Card c, CancellationToken ct)
     {
         u.Revealed = true;
         await db.SaveChangesAsync(ct);
-        var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
-        await Present(u, c, prompt?.Slow ?? false, ct);
+        await Present(u, c, await study.SlowAudio(u, ct), ct);
     }
 
     private static string Answer(Card c)
@@ -282,8 +352,6 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private async Task Present(Learner u, Card c, bool slow, CancellationToken ct, bool fullNotes = false, bool fresh = false)
     {
         var token = u.PromptToken!;
-        var speed = new[] { Button(slow ? "🔊 Normal" : "✓ Normal", "normal", token),
-                            Button(slow ? "✓ Slow" : "🐢 Slow", "slow", token) };
         bool retry = await db.RetryCards.AnyAsync(r => r.LearnerId == u.Id && r.CardId == c.Id, ct);
         string prefix = retry ? "🔁 Retry · Recall it again\n\n" : "";
         string text;
@@ -291,7 +359,8 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         if (u.Revealed)
         {
             text = prefix + Answer(c);
-            rows.Add(speed);
+            if (fullNotes)
+                rows.Add([Button("‹ Back to card", "card", token)]);
             if (text.Length > 1000 && !fullNotes)
                 rows.Add([Button("📋 Full notes", "details", token)]);
             rows.Add([Button("Again", "1", token), Button("Hard", "2", token)]);
@@ -305,9 +374,9 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 Exercise.Speaking => "🗣 Speaking recall\n\nSay this in German, or record a voice message.\n\n" + c.Meaning,
                 _ => "📖 Reading recall\n\n" + c.German + "\n\nRead aloud and recall the meaning."
             });
-            if (u.ActiveMode != Exercise.Speaking) rows.Add(speed);
             rows.Add([Button("Reveal answer", "reveal", token)]);
         }
+        rows.Add([InlineKeyboardButton.WithCallbackData("‹ Back", "back:menu")]);
         var keys = new InlineKeyboardMarkup(rows);
         if (fullNotes || (!u.Revealed && u.ActiveMode == Exercise.Speaking))
         {
@@ -323,7 +392,8 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         catch
         {
             // Preserve the prompt and its no-spoiler behavior when TTS is down.
-            await PresentText(u.Id, text + "\n\n⚠ Audio unavailable. Tap a speed to retry.", keys, ct, fresh);
+            rows.Insert(0, [Button("🔊 Retry audio", "audio_retry", token)]);
+            await PresentText(u.Id, text + "\n\n⚠ Audio unavailable. Tap Retry audio.", new InlineKeyboardMarkup(rows), ct, fresh);
         }
     }
 
