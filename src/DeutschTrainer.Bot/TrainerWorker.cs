@@ -23,6 +23,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
                 "CREATE TABLE IF NOT EXISTS PromptMessages (LearnerId INTEGER NOT NULL PRIMARY KEY, MessageId INTEGER NOT NULL, HasAudio INTEGER NOT NULL, Slow INTEGER NOT NULL);", ct);
             await db.EnsureRetrySchemaAsync(ct);
             await db.EnsureAudioPreferenceSchemaAsync(ct);
+            await db.EnsureSpeechCacheSchemaAsync(ct);
             await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
             // Explicit import via Telegram for user-created lessons; seed sample only once.
             if (!await db.Cards.AnyAsync(ct) && Directory.Exists(config.LessonDirectory))
@@ -50,7 +51,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
                 new("start", "Open the main menu"), new("review", "Start or resume review"),
                 new("progress", "Learning progress and charts"), new("settings", "Preferences and audio speed"),
                 new("mode", "Choose learning type"), new("stop", "Pause current review"),
-                new("menu", "Restore the button panel"), new("reminder", "Set daily reminder"),
+                new("menu", "Open the main menu"), new("reminder", "Set daily reminder"),
                 new("timezone", "Set your time zone"), new("import", "Import lesson JSON"),
                 new("export", "Export progress"), new("help", "Help and commands"),
                 new("whoami", "Show your Telegram ID"), new("stats", "Progress (alias)")
@@ -59,7 +60,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception e) { log.LogWarning("Command menu registration failed ({Type}); verify Telegram configuration.", e.GetType().Name); }
-        // Publish the persistent keyboard before processing study updates.
+        // Remove any old custom reply keyboard before processing study updates.
         await SendStartupMenus(ct);
         log.LogInformation("Deutsch Trainer is ready.");
         int? offset = null;
@@ -75,7 +76,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
                     {
                         await using var scope = scopes.CreateAsyncScope();
                         var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
-                        var handler = new BotHandler(bot, config, db, new Study(db, clock), new AudioService(db, speech, new TelegramAudio(bot), botId));
+                        var handler = new BotHandler(bot, config, db, new Study(db, clock), new AudioService(db, speech, new TelegramAudio(bot), botId, message => log.LogInformation("Audio: {Status}", message)));
                         await handler.Handle(update, ct);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -101,7 +102,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
         {
             try { await BotHandler.SendMenu(bot, id, ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception e) { log.LogWarning("Startup menu failed ({Type}); the next command can restore it.", e.GetType().Name); }
+            catch (Exception e) { log.LogWarning("Startup keyboard removal failed ({Type}); /start can remove it.", e.GetType().Name); }
         }
     }
 
@@ -116,7 +117,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             try
             {
                 var stats = await study.Stats(u, ct);
-                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due · {stats.PendingRetries} cards to retry. Use /review to practice.", replyMarkup: BotHandler.MainMenu(), cancellationToken: ct);
+                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due · {stats.PendingRetries} cards to retry. Use /review to practice.", cancellationToken: ct);
                 u.LastReminderDate = Study.LocalDate(u, now); await db.SaveChangesAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
