@@ -60,6 +60,12 @@ public sealed class AudioEntry
     public string Key { get; set; } = "";
     public string FileId { get; set; } = "";
 }
+// Keep synthesized MP3s independently of Telegram's file-ID lifecycle.
+public sealed class CachedSpeech
+{
+    public string Key { get; set; } = "";
+    public byte[] Bytes { get; set; } = [];
+}
 // A single persistent Telegram study message; independent of FSRS prompt state.
 public sealed class PromptMessage
 {
@@ -90,6 +96,11 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
     public DbSet<Progress> Progress => Set<Progress>();
     public DbSet<ReviewLog> Reviews => Set<ReviewLog>();
     public DbSet<AudioEntry> Audio => Set<AudioEntry>();
+    public DbSet<CachedSpeech> CachedSpeech => Set<CachedSpeech>();
+
+    public Task EnsureSpeechCacheSchemaAsync(CancellationToken ct = default) =>
+        Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS CachedSpeech (Key TEXT NOT NULL PRIMARY KEY, Bytes BLOB NOT NULL);", ct);
     public DbSet<PromptMessage> PromptMessages => Set<PromptMessage>();
     public DbSet<RetryCard> RetryCards => Set<RetryCard>();
     public DbSet<AudioPreference> AudioPreferences => Set<AudioPreference>();
@@ -117,6 +128,7 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
         b.Entity<Progress>().HasIndex(x => new { x.LearnerId, x.DueUtc });
         b.Entity<ReviewLog>().HasIndex(x => new { x.LearnerId, x.LocalDate });
         b.Entity<AudioEntry>().HasKey(x => x.Key);
+        b.Entity<CachedSpeech>().HasKey(x => x.Key);
         b.Entity<RetryCard>().HasKey(x => new { x.LearnerId, x.CardId });
         b.Entity<RetryCard>().HasOne<Progress>().WithMany().HasForeignKey(x => new { x.LearnerId, x.CardId });
         b.Entity<PromptMessage>().HasKey(x => x.LearnerId);
