@@ -77,6 +77,12 @@ public sealed class RetryCard
     public long QueueOrder { get; set; }
     public Exercise Mode { get; set; }
 }
+// A learner-wide playback preference, independent of the current Telegram message.
+public sealed class AudioPreference
+{
+    public long LearnerId { get; set; }
+    public bool Slow { get; set; }
+}
 public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(options)
 {
     public DbSet<Card> Cards => Set<Card>();
@@ -86,6 +92,11 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
     public DbSet<AudioEntry> Audio => Set<AudioEntry>();
     public DbSet<PromptMessage> PromptMessages => Set<PromptMessage>();
     public DbSet<RetryCard> RetryCards => Set<RetryCard>();
+    public DbSet<AudioPreference> AudioPreferences => Set<AudioPreference>();
+
+    public Task EnsureAudioPreferenceSchemaAsync(CancellationToken ct = default) =>
+        Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS AudioPreferences (LearnerId INTEGER NOT NULL PRIMARY KEY, Slow INTEGER NOT NULL, FOREIGN KEY (LearnerId) REFERENCES Learners (Id) ON DELETE CASCADE);", ct);
 
     // Existing installations were initialized with EnsureCreated; add the new table
     // without touching their saved lessons, progress, history or audio cache.
@@ -95,6 +106,9 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Learner>().Property(x => x.Id).ValueGeneratedNever();
+        b.Entity<AudioPreference>().HasKey(x => x.LearnerId);
+        b.Entity<AudioPreference>().Property(x => x.LearnerId).ValueGeneratedNever();
+        b.Entity<AudioPreference>().HasOne<Learner>().WithOne().HasForeignKey<AudioPreference>(x => x.LearnerId);
         b.Entity<Progress>().HasKey(x => new { x.LearnerId, x.CardId });
         b.Entity<Progress>().Property(x => x.DueUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
         b.Entity<Progress>().Property(x => x.LastReviewUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
