@@ -9,6 +9,37 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
     public DateTime Now => clock.GetUtcNow().UtcDateTime;
     public static DateTime LocalNow(Learner u, DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById(u.TimeZone));
     public static string LocalDate(Learner u, DateTime utc) => LocalNow(u, utc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    // Due dates are local calendar dates. Keep actual UTC timestamps for history.
+    public static DateOnly CalendarDate(Learner u, DateTime utc) => DateOnly.FromDateTime(LocalNow(u, utc));
+    public static DateTime StartOfDayUtc(Learner u, DateOnly date)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(u.TimeZone);
+        var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        while (zone.IsInvalidTime(local)) local = local.AddMinutes(1);
+        if (zone.IsAmbiguousTime(local))
+            return new DateTimeOffset(local, zone.GetAmbiguousTimeOffsets(local).Max()).UtcDateTime;
+        return TimeZoneInfo.ConvertTimeToUtc(local, zone);
+    }
+    // Old installations may still have minute-based due times. Never repeat a completed
+    // card on its last review date, even if that legacy due time has already passed.
+    public static DateOnly DueDate(Learner u, DateTime due, DateTime lastReview)
+    {
+        var date = CalendarDate(u, due);
+        var earliest = CalendarDate(u, lastReview).AddDays(1);
+        return date < earliest ? earliest : date;
+    }
+
+    public async Task<bool> SlowAudio(Learner u, CancellationToken ct) =>
+        (await db.AudioPreferences.FindAsync([u.Id], ct))?.Slow ?? false;
+
+    public async Task SetAudioSpeed(Learner u, bool slow, CancellationToken ct)
+    {
+        var row = await db.AudioPreferences.FindAsync([u.Id], ct);
+        if (row == null)
+            db.AudioPreferences.Add(new AudioPreference { LearnerId = u.Id, Slow = slow });
+        else row.Slow = slow;
+        await db.SaveChangesAsync(ct);
+    }
     public async Task<Learner> GetLearner(long id, string zone, int reminder, CancellationToken ct)
     {
         var u = await db.Learners.FindAsync([id], ct);
@@ -20,6 +51,9 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
     {
         if (u.ActiveCardId != null) return await db.Cards.FindAsync([u.ActiveCardId], ct);
         var now = Now;
+        var today = CalendarDate(u, now);
+        var tomorrow = StartOfDayUtc(u, today.AddDays(1));
+        var todayStart = StartOfDayUtc(u, today);
         var pending = await db.RetryCards.Where(r => r.LearnerId == u.Id)
             .OrderBy(r => r.Remaining).ThenBy(r => r.QueueOrder).ThenBy(r => r.CardId).ToListAsync(ct);
         var retry = pending.FirstOrDefault(r => r.Remaining <= 0);
@@ -30,9 +64,10 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
         else
         {
             // A pending retry belongs to the session queue, even if its FSRS date is due.
-            due = await db.Progress.Where(p => p.LearnerId == u.Id && p.DueUtc <= now &&
-                !db.RetryCards.Any(r => r.LearnerId == u.Id && r.CardId == p.CardId))
-                .OrderBy(p => p.DueUtc).ThenBy(p => p.CardId).FirstOrDefaultAsync(ct);
+            var candidates = await db.Progress.Where(p => p.LearnerId == u.Id && p.DueUtc < tomorrow &&
+                p.LastReviewUtc < todayStart &&
+                !db.RetryCards.Any(r => r.LearnerId == u.Id && r.CardId == p.CardId)).ToListAsync(ct);
+            due = candidates.OrderBy(p => DueDate(u, p.DueUtc, p.LastReviewUtc)).ThenBy(p => p.CardId, StringComparer.Ordinal).FirstOrDefault();
             if (due != null) card = await db.Cards.FindAsync([due.CardId], ct);
         }
         if (card == null && retry == null)
@@ -82,7 +117,10 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
                 db.Progress.Add(p);
             }
             bool first = p.Reviews == 0;
-            Fsrs.Apply(p, rating, now);
+            var elapsedDays = first ? 0 : CalendarDate(u, now).DayNumber - CalendarDate(u, p.LastReviewUtc).DayNumber;
+            Fsrs.Apply(p, rating, now, elapsedDays);
+            int intervalDays = Math.Max(1, (int)Math.Round((p.DueUtc - now).TotalDays));
+            p.DueUtc = StartOfDayUtc(u, CalendarDate(u, now).AddDays(intervalDays));
             db.Reviews.Add(new ReviewLog { Id = token, LearnerId = u.Id, CardId = p.CardId, ReviewedUtc = now,
                 LocalDate = LocalDate(u, now), DueUtc = p.DueUtc, Rating = rating, Mode = u.ActiveMode,
                 FirstReview = first, Stability = p.Stability, Difficulty = p.Difficulty });
@@ -102,17 +140,17 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
                 retry.Remaining = rating == Rating.Again ? 2 : 5;
                 retry.QueueOrder = pending.Select(r => r.QueueOrder).DefaultIfEmpty(0L).Max() + 1;
                 retry.Mode = u.ActiveMode;
-                // A failed retry should never leave a longer Hard interval in place.
-                if (rating == Rating.Again && p.DueUtc - p.LastReviewUtc > TimeSpan.FromMinutes(10))
-                    p.DueUtc = p.LastReviewUtc.AddMinutes(10);
+                // An Again retry caps the interval at the next calendar day.
+                if (rating == Rating.Again)
+                    p.DueUtc = StartOfDayUtc(u, CalendarDate(u, p.LastReviewUtc).AddDays(1));
             }
             else
             {
                 // Immediate recall is not another independent FSRS rating.
                 // Anchor the conservative interval to the final successful recall.
-                var interval = p.DueUtc - p.LastReviewUtc;
+                int intervalDays = DueDate(u, p.DueUtc, p.LastReviewUtc).DayNumber - CalendarDate(u, p.LastReviewUtc).DayNumber;
                 p.LastReviewUtc = now;
-                p.DueUtc = now + (interval > TimeSpan.Zero ? interval : TimeSpan.FromMinutes(10));
+                p.DueUtc = StartOfDayUtc(u, CalendarDate(u, now).AddDays(intervalDays));
                 db.RetryCards.Remove(retry);
             }
         }
@@ -131,8 +169,11 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
         int streak = 0; while (days.Contains(cursor.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))) { streak++; cursor = cursor.AddDays(-1); }
         var progress = db.Progress.Where(p => p.LearnerId == u.Id);
         var retries = db.RetryCards.Where(r => r.LearnerId == u.Id);
+        var date = CalendarDate(u, now);
+        var todayStart = StartOfDayUtc(u, date);
+        var tomorrow = StartOfDayUtc(u, date.AddDays(1));
         return new(await db.Cards.CountAsync(ct), await progress.CountAsync(ct),
-            await progress.CountAsync(p => p.DueUtc <= now && !retries.Any(r => r.CardId == p.CardId), ct),
+            await progress.CountAsync(p => p.DueUtc < tomorrow && p.LastReviewUtc < todayStart && !retries.Any(r => r.CardId == p.CardId), ct),
             await today.CountAsync(ct), await today.CountAsync(r => r.FirstReview, ct), await today.CountAsync(r => r.Rating == Rating.Again, ct),
             streak, await retries.CountAsync(ct));
     }
