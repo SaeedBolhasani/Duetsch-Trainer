@@ -16,7 +16,7 @@ public interface IAudioTransport
     Task<string?> TrySendCached(long chat, string fileId, bool slow, CancellationToken ct);
     Task<string> Upload(long chat, byte[] bytes, bool slow, CancellationToken ct);
 }
-public sealed class AudioService(TrainerDb db, ISpeech speech, IAudioTransport transport, string botIdentity)
+public sealed class AudioService(TrainerDb db, ISpeech speech, IAudioTransport transport, string botIdentity, Action<string>? diagnostic = null)
 {
     public Task Send(long chat, string text, bool slow, CancellationToken ct) =>
         Send(text, slow, (id, token) => transport.TrySendCached(chat, id, slow, token),
@@ -31,17 +31,41 @@ public sealed class AudioService(TrainerDb db, ISpeech speech, IAudioTransport t
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             $"{botIdentity}\n{speech.CacheIdentity}\n{slow}\n{text}")));
         var row = await db.Audio.FindAsync([key], ct);
-        if (row != null)
+        if (row != null && !string.IsNullOrWhiteSpace(row.FileId))
         {
             string? newId = await cached(row.FileId, ct);
-            if (newId != null)
+            if (!string.IsNullOrWhiteSpace(newId))
             {
+                diagnostic?.Invoke("Telegram file-ID cache hit");
                 if (newId != row.FileId) { row.FileId = newId; await db.SaveChangesAsync(ct); }
                 return;
             }
+            diagnostic?.Invoke("Telegram rejected cached file ID; checking local MP3");
         }
-        var bytes = await speech.Generate(text, slow, ct);
+
+        // Synthesis identity is independent of the bot token/ID. Existing Telegram
+        // keys are intentionally unchanged so older file-ID entries remain usable.
+        var speechKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{speech.CacheIdentity}\n{slow}\n{text}")));
+        var local = await db.CachedSpeech.FindAsync([speechKey], ct);
+        byte[] bytes;
+        if (local != null && local.Bytes.Length > 0)
+        {
+            bytes = local.Bytes;
+            diagnostic?.Invoke("Local MP3 cache hit");
+        }
+        else
+        {
+            diagnostic?.Invoke("Audio cache miss; synthesizing");
+            bytes = await speech.Generate(text, slow, ct);
+            if (bytes.Length == 0) throw new InvalidDataException("Speech provider returned empty audio.");
+            if (local == null) db.CachedSpeech.Add(new CachedSpeech { Key = speechKey, Bytes = bytes });
+            else local.Bytes = bytes;
+            // Commit before Telegram delivery. A failed upload must not discard synthesis.
+            await db.SaveChangesAsync(ct);
+        }
         var fileId = await upload(bytes, ct);
+        if (string.IsNullOrWhiteSpace(fileId)) throw new InvalidDataException("Telegram returned no audio file ID.");
         if (row == null) db.Audio.Add(new AudioEntry { Key = key, FileId = fileId });
         else row.FileId = fileId;
         await db.SaveChangesAsync(ct);
