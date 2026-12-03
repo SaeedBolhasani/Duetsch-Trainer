@@ -40,7 +40,7 @@ public static class ProgressDashboard
             period.Count(x => x.Rating == Rating.Easy));
         var cards = await db.Cards.AsNoTracking().Select(c => new { c.Id, c.Kind }).ToListAsync(ct);
         var progress = await db.Progress.AsNoTracking().Where(p => p.LearnerId == learner.Id)
-            .Select(p => new { p.CardId, p.DueUtc }).ToListAsync(ct);
+            .Select(p => new { p.CardId, p.DueUtc, p.LastReviewUtc }).ToListAsync(ct);
         var introduced = progress.Select(x => x.CardId).ToHashSet();
         Coverage Count(CardKind kind) => new(cards.Count(x => x.Kind == kind && introduced.Contains(x.Id)), cards.Count(x => x.Kind == kind));
         var retryIds = (await db.RetryCards.AsNoTracking().Where(r => r.LearnerId == learner.Id)
@@ -49,8 +49,8 @@ public static class ProgressDashboard
         var upcoming = Enumerable.Range(0, 7).Select(i =>
         {
             var date = today.AddDays(i);
-            return new DueDay(Day(date), progress.Count(p => !retryIds.Contains(p.CardId) && p.DueUtc > now &&
-                DateOnly.FromDateTime(Study.LocalNow(learner, p.DueUtc)) == date));
+            return new DueDay(Day(date), progress.Count(p => !retryIds.Contains(p.CardId) && date > today &&
+                Study.DueDate(learner, p.DueUtc, p.LastReviewUtc) == date));
         }).ToArray();
         return new(days, summary, Count(CardKind.Sentence), Count(CardKind.Vocabulary), activity, totals,
             upcoming, logs.Count, period.Count(x => x.Mode == Exercise.Reading),
