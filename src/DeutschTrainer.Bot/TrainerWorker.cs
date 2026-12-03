@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
 using Telegram.Bot.Types.Enums;
+using Telegram.Bot.Types;
 
 namespace DeutschTrainer.Bot;
 
@@ -41,6 +42,23 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception e) { log.LogWarning("Telegram startup failed ({Type}); check credentials/network.", e.GetType().Name); await Task.Delay(TimeSpan.FromSeconds(10), ct); }
         }
+        // The custom reply keyboard and the native slash-command menu are independent.
+        try
+        {
+            await bot.SetMyCommands(new BotCommand[]
+            {
+                new("start", "Open the main menu"), new("review", "Start or resume review"),
+                new("progress", "Learning progress and charts"), new("settings", "Preferences and audio speed"),
+                new("mode", "Choose learning type"), new("stop", "Pause current review"),
+                new("menu", "Restore the button panel"), new("reminder", "Set daily reminder"),
+                new("timezone", "Set your time zone"), new("import", "Import lesson JSON"),
+                new("export", "Export progress"), new("help", "Help and commands"),
+                new("whoami", "Show your Telegram ID"), new("stats", "Progress (alias)")
+            }, cancellationToken: ct);
+            await bot.SetChatMenuButton(menuButton: new MenuButtonCommands(), cancellationToken: ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception e) { log.LogWarning("Command menu registration failed ({Type}); verify Telegram configuration.", e.GetType().Name); }
         // Publish the persistent keyboard before processing study updates.
         await SendStartupMenus(ct);
         log.LogInformation("Deutsch Trainer is ready.");
