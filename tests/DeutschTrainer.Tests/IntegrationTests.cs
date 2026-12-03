@@ -64,6 +64,8 @@ public sealed class IntegrationTests : IAsyncLifetime
         u.Revealed = true; await study.Rate(u, u.PromptToken!, Rating.Good, default);
         Assert.Null(await study.Next(u, 1, 1, default));
         clock.Now = clock.Now.AddMinutes(11);
+        Assert.Null(await study.Next(u, 1, 1, default));
+        clock.Now = clock.Now.AddDays(1);
         Assert.Equal("s1", (await study.Next(u, 1, 1, default))!.Id); Assert.Equal(Exercise.Listening, u.ActiveMode);
         u.Revealed = true; await study.Rate(u, u.PromptToken!, Rating.Good, default);
         clock.Now = clock.Now.AddDays(1);
@@ -304,7 +306,7 @@ public sealed class IntegrationTests : IAsyncLifetime
             Assert.Equal(stability, p.Stability);
             Assert.Equal(difficulty, p.Difficulty);
             Assert.Equal(1, p.Reviews);
-            Assert.Equal(study.Now.AddMinutes(10), p.DueUtc);
+            Assert.Equal(Study.StartOfDayUtc(u, Study.CalendarDate(u, study.Now).AddDays(1)), p.DueUtc);
             Assert.Single(await db.Reviews.ToListAsync());
             Assert.Empty(await db.RetryCards.ToListAsync());
             Assert.Null(await study.Next(u, 1, 0, default));
@@ -357,6 +359,69 @@ public sealed class IntegrationTests : IAsyncLifetime
         await study.Rate(u, u.PromptToken!, Rating.Again, default);
         Assert.Single(await db.RetryCards.ToListAsync());
         Assert.Equal(2, await db.Reviews.CountAsync());
+    }
+
+    [Fact]
+    public async Task AudioSpeedIsPrivateAndPersistsAcrossContexts()
+    {
+        await using (var db = new TrainerDb(Options))
+        {
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(1, "UTC", 1080, default);
+            var other = await study.GetLearner(2, "UTC", 1080, default);
+            Assert.False(await study.SlowAudio(u, default));
+            await study.SetAudioSpeed(u, true, default);
+            Assert.False(await study.SlowAudio(other, default));
+        }
+        await using (var db = new TrainerDb(Options))
+        {
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(1, "UTC", 1080, default);
+            Assert.True(await study.SlowAudio(u, default));
+            await study.SetAudioSpeed(u, false, default);
+            Assert.False(await study.SlowAudio(u, default));
+        }
+    }
+
+    [Fact]
+    public async Task CalendarDateEligibilityIgnoresTimeAndUsesLearnerTimeZone()
+    {
+        await using var db = new TrainerDb(Options);
+        await Import(db, Sample());
+        var study = new Study(db, clock);
+        var u = await study.GetLearner(1, "Asia/Tehran", 1080, default);
+        clock.Now = new DateTimeOffset(2026, 11, 28, 20, 25, 0, TimeSpan.Zero);
+        Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+        u.Revealed = true;
+        await study.Rate(u, u.PromptToken!, Rating.Again, default);
+        Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+        u.Revealed = true;
+        var p = (await study.Rate(u, u.PromptToken!, Rating.Good, default))!;
+        Assert.Equal(new DateTime(2026, 11, 28, 20, 30, 0, DateTimeKind.Utc), p.DueUtc);
+        Assert.Equal(0, (await study.Stats(u, default)).Due);
+        Assert.Null(await study.Next(u, 1, 0, default));
+        clock.Now = clock.Now.AddMinutes(5);
+        Assert.Equal(1, (await study.Stats(u, default)).Due);
+        Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+    }
+
+    [Fact]
+    public async Task LegacyDueTimestampIsEligibleForItsCalendarDateButNotSameReviewDate()
+    {
+        await using var db = new TrainerDb(Options);
+        await Import(db, Sample());
+        var study = new Study(db, clock);
+        var u = await study.GetLearner(1, "UTC", 1080, default);
+        await study.Next(u, 1, 0, default);
+        u.Revealed = true;
+        var p = (await study.Rate(u, u.PromptToken!, Rating.Good, default))!;
+        p.DueUtc = study.Now.AddHours(1); await db.SaveChangesAsync();
+        Assert.Equal(0, (await study.Stats(u, default)).Due);
+        Assert.Null(await study.Next(u, 1, 0, default));
+        clock.Now = clock.Now.AddDays(1);
+        p.DueUtc = study.Now.AddHours(9); await db.SaveChangesAsync();
+        Assert.Equal(1, (await study.Stats(u, default)).Due);
+        Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
     }
 
     private sealed class MutableClock : TimeProvider
