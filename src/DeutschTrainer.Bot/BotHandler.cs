@@ -15,17 +15,12 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private static InlineKeyboardButton Button(string title, string action, string token) => InlineKeyboardButton.WithCallbackData(title, $"{action}:{token}");
     private static InlineKeyboardMarkup ReviewButton() =>
         new(new[] { new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") } });
-    internal static ReplyKeyboardMarkup MainMenu() => new(new[]
-    {
-        new[] { new KeyboardButton("▶ Review"), new KeyboardButton("📊 Progress") },
-        new[] { new KeyboardButton("🎯 Practice mode"), new KeyboardButton("⏸ Pause") },
-        new[] { new KeyboardButton("⚙ Settings"), new KeyboardButton("📖 Help") }
-    }) { ResizeKeyboard = true, IsPersistent = true };
+    // Remove the legacy reply keyboard explicitly; the native slash menu stays available.
     internal static Task<Message> SendMenu(TelegramBotClient bot, long id, CancellationToken ct, bool help = false) =>
         bot.SendMessage(id, help
-            ? "🇩🇪 Deutsch Trainer\nUse the keyboard below to study, track progress or change settings.\n/review — start or resume\n/mode mixed|reading|listening|speaking\n/stats — progress\n/settings — preferences\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
-            : "🇩🇪 Deutsch Trainer · Ready to practice!",
-            replyMarkup: MainMenu(), cancellationToken: ct);
+            ? "🇩🇪 Deutsch Trainer\n/review — start or resume\n/progress — learning progress\n/mode — learning type\n/settings — preferences and audio speed\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
+            : "🇩🇪 Deutsch Trainer · Use /review, /progress or /settings.",
+            replyMarkup: new ReplyKeyboardRemove(), cancellationToken: ct);
     private static InlineKeyboardMarkup DashboardKeys(int days) => new(new[]
     {
         new[] { InlineKeyboardButton.WithCallbackData(days == 7 ? "✓ 7 days" : "7 days", "progress:7"),
@@ -148,7 +143,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         if (m.Text?.Trim() == "/whoami")
         {
             if (cfg.Allowed.Contains(id))
-                await bot.SendMessage(id, $"Your Telegram user ID: {id}", replyMarkup: MainMenu(), cancellationToken: ct);
+                await bot.SendMessage(id, $"Your Telegram user ID: {id}", replyMarkup: new ReplyKeyboardRemove(), cancellationToken: ct);
             else await Text(id, $"Your Telegram user ID: {id}", ct);
             return;
         }
@@ -190,11 +185,6 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         if (args.Length == 0) return;
         string command = args[0].Split('@')[0].ToLowerInvariant();
         string arg = args.Length > 1 ? args[1].Trim() : "";
-        // Clearing chat history is a client action, not a Bot API update. A manually
-        // entered command is an opportunity to restore the keyboard before its result.
-        // Button-generated commands do not resend the menu.
-        if (raw.StartsWith('/') && command is not ("/start" or "/menu" or "/help"))
-            await SendMenu(bot, id, ct);
         switch (command)
         {
             case "/start": case "/help":
@@ -403,7 +393,10 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     private static bool InvalidFile(ApiRequestException e) =>
         e.ErrorCode == 400 && (e.Message.Contains("file identifier", StringComparison.OrdinalIgnoreCase) ||
             e.Message.Contains("file_id", StringComparison.OrdinalIgnoreCase) ||
-            e.Message.Contains("file reference", StringComparison.OrdinalIgnoreCase));
+            e.Message.Contains("file reference", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("FILE_REFERENCE", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("wrong remote file", StringComparison.OrdinalIgnoreCase) ||
+            e.Message.Contains("wrong file identifier", StringComparison.OrdinalIgnoreCase));
 
     // Telegram has no general GetMessage endpoint. An edit is the existence check.
     // Any other Bad Request from the edit path may be a missing, stale or incompatible
@@ -483,7 +476,9 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                     await SavePrompt(id, editId, true, slow, token);
                     return cachedId;
                 }
-                catch (ApiRequestException e) when (CannotEdit(e)) { canEdit = false; }
+                // A media edit may reject a file ID that is still valid for sending.
+                // Retry SendAudio with exactly the same ID before invalidating the cache.
+                catch (ApiRequestException e) when (e.ErrorCode == 400) { canEdit = false; }
             }
             message = await bot.SendAudio(id, makeFile(), caption: caption, title: title,
                 performer: "Deutsch Trainer", replyMarkup: keys, cancellationToken: token);
