@@ -84,10 +84,11 @@ public sealed class IntegrationTests : IAsyncLifetime
         {
             var a = new AudioService(db, speech, transport, "bot1");
             await a.Send(1, "Hallo", false, default); Assert.Equal(2, speech.Calls); Assert.Equal(1, transport.Hits);
-            transport.Invalid = true; await a.Send(1, "Hallo", false, default); Assert.Equal(3, speech.Calls);
+            transport.Invalid = true; await a.Send(1, "Hallo", false, default); Assert.Equal(2, speech.Calls);
             Assert.Equal(2, await db.Audio.CountAsync());
             transport.Invalid = false; await new AudioService(db, speech, transport, "bot2").Send(1, "Hallo", false, default);
-            Assert.Equal(4, speech.Calls);
+            Assert.Equal(2, speech.Calls);
+            Assert.Equal(2, await db.CachedSpeech.CountAsync());
         }
     }
     [Fact]
@@ -137,7 +138,7 @@ public sealed class IntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RichAudioPresenterReusesIdsAndRegeneratesOnlyInvalidFiles()
+    public async Task RichAudioPresenterReusesIdsAndReuploadsCachedMp3()
     {
         await using var db = new TrainerDb(Options);
         var speech = new FakeSpeech();
@@ -156,7 +157,7 @@ public sealed class IntegrationTests : IAsyncLifetime
         Assert.Equal(1, hits);
         invalid = true;
         await service.Send("Hallo", false, Cached, Upload, default);
-        Assert.Equal(3, speech.Calls);
+        Assert.Equal(2, speech.Calls);
         Assert.Equal(3, uploads);
         Assert.Equal(2, await db.Audio.CountAsync());
         Assert.Equal(0, transport.Uploads);
@@ -422,6 +423,45 @@ public sealed class IntegrationTests : IAsyncLifetime
         p.DueUtc = study.Now.AddHours(9); await db.SaveChangesAsync();
         Assert.Equal(1, (await study.Stats(u, default)).Due);
         Assert.Equal("s1", (await study.Next(u, 1, 0, default))!.Id);
+    }
+
+    [Fact]
+    public async Task AudioSynthesisSurvivesFailedUploadAndDbReopen()
+    {
+        var speech = new FakeSpeech();
+        var transport = new FakeTransport();
+        await using (var db = new TrainerDb(Options))
+        {
+            var service = new AudioService(db, speech, transport, "bot");
+            await Assert.ThrowsAsync<IOException>(() => service.Send("Guten Morgen", false,
+                (_, _) => Task.FromResult<string?>(null),
+                (_, _) => Task.FromException<string>(new IOException("Temporary upload failure")), default));
+            Assert.Equal(1, speech.Calls);
+            Assert.Single(await db.CachedSpeech.ToListAsync());
+            Assert.Empty(await db.Audio.ToListAsync());
+        }
+        await using (var db = new TrainerDb(Options))
+        {
+            var service = new AudioService(db, speech, transport, "bot");
+            await service.Send(1, "Guten Morgen", false, default);
+            await service.Send(1, "Guten Morgen", false, default);
+            Assert.Equal(1, speech.Calls);
+            Assert.Equal(1, transport.Uploads);
+            Assert.Equal(1, transport.Hits);
+        }
+    }
+
+    [Fact]
+    public async Task SpeechCacheSchemaUpgradePreservesExistingTelegramIds()
+    {
+        await using var db = new TrainerDb(Options);
+        db.Audio.Add(new AudioEntry { Key = "old", FileId = "telegram-id" });
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("DROP TABLE CachedSpeech;");
+        await db.EnsureSpeechCacheSchemaAsync();
+        await db.EnsureSpeechCacheSchemaAsync();
+        Assert.Equal("telegram-id", (await db.Audio.FindAsync("old"))!.FileId);
+        Assert.Empty(await db.CachedSpeech.ToListAsync());
     }
 
     private sealed class MutableClock : TimeProvider
