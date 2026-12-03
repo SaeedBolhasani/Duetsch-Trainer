@@ -11,7 +11,7 @@ public sealed class TelegramAudio(TelegramBotClient bot) : IAudioTransport
     {
         try { return (await bot.SendAudio(chat, fileId, title: Title(slow), cancellationToken: ct)).Audio!.FileId; }
         catch (ApiRequestException e) when (e.ErrorCode == 400 &&
-            (e.Message.Contains("file identifier", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("file_id", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("file reference", StringComparison.OrdinalIgnoreCase))) { return null; }
+            (e.Message.Contains("file identifier", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("file_id", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("file reference", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("FILE_REFERENCE", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("wrong remote file", StringComparison.OrdinalIgnoreCase))) { return null; }
     }
     public async Task<string> Upload(long chat, byte[] bytes, bool slow, CancellationToken ct)
     {
