@@ -6,8 +6,8 @@ public sealed class FsrsTests
 {
     private static readonly DateTime Now = new(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
     [Theory]
-    [InlineData(Rating.Again, .212, 10)]
-    [InlineData(Rating.Hard, 1.2931, 30)]
+    [InlineData(Rating.Again, .212, 1440)]
+    [InlineData(Rating.Hard, 1.2931, 1440)]
     [InlineData(Rating.Good, 2.3065, 2880)]
     [InlineData(Rating.Easy, 8.2956, 11520)]
     public void InitialReviewUsesDefaultWeights(Rating rating, double stability, int minutes)
