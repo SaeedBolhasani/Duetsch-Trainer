@@ -12,7 +12,7 @@ public static class Fsrs
     public static double Retrievability(double days, double stability) =>
         Math.Pow(1 + Factor * Math.Max(0, days) / Math.Max(.001, stability), -W[20]);
     private static double InitialDifficulty(int g) => W[4] - Math.Exp(W[5] * (g - 1)) + 1;
-    public static void Apply(Progress p, Rating rating, DateTime nowUtc)
+    public static void Apply(Progress p, Rating rating, DateTime nowUtc, int? elapsedCalendarDays = null)
     {
         int g = (int)rating;
         if (g is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(rating));
@@ -22,7 +22,7 @@ public static class Fsrs
         else
         {
             double oldS = p.Stability, oldD = p.Difficulty;
-            double days = Math.Max(0, (nowUtc - p.LastReviewUtc).TotalDays);
+            double days = Math.Max(0, elapsedCalendarDays ?? (nowUtc - p.LastReviewUtc).TotalDays);
             double r = Retrievability(Math.Floor(days), oldS);
             if (days < 1)
             {
@@ -50,8 +50,8 @@ public static class Fsrs
         p.Reviews++;
         p.LastReviewUtc = nowUtc;
         double interval = p.Stability / Factor * (Math.Pow(DesiredRetention, -1 / W[20]) - 1);
-        p.DueUtc = rating == Rating.Again ? nowUtc.AddMinutes(10) :
-            first && rating == Rating.Hard ? nowUtc.AddMinutes(30) :
-            nowUtc.AddDays(Math.Clamp(Math.Round(interval, MidpointRounding.AwayFromZero), 1, 36500));
+        // Immediate relearning is handled by Study's retry queue, not the clock.
+        p.DueUtc = nowUtc.AddDays(rating == Rating.Again ? 1 :
+            Math.Clamp(Math.Round(interval, MidpointRounding.AwayFromZero), 1, 36500));
     }
 }
