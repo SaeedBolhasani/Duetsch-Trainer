@@ -7,6 +7,8 @@ COPY tests/DeutschTrainer.Tests/DeutschTrainer.Tests.csproj tests/DeutschTrainer
 RUN dotnet restore DeutschTrainer.slnx
 COPY src/ src/
 COPY tests/ tests/
+COPY lessons/ lessons/
+COPY samples/ samples/
 RUN dotnet test DeutschTrainer.slnx -c Release --no-restore
 RUN dotnet publish src/DeutschTrainer.Bot/DeutschTrainer.Bot.csproj -c Release --no-restore -o /out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

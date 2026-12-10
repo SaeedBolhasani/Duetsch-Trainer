@@ -132,3 +132,14 @@ Use stable globally unique card IDs, `sentence` or `vocabulary` kinds, and nonem
 7. Export and backup, then verify archive integrity and practice a restore on a separate test deployment.
 
 Validated on 2026-11-28: all 18 Release tests passed, and the bot's Release publish build succeeded. The C# Edge provider generated normal and slow German MP3s against the live service without credentials. Live Telegram delivery still needs a check on your server. The deployment builds and tests before starting the service.
+
+
+## Fixed learner courses
+
+Each Telegram ID has a single server-configured course: `de-en` (German/English) or `en-fa` (English/Persian). Existing allowed IDs, cards, FSRS history, retry queues and audio caches remain German/English. There is no language-switching menu. See [private configuration and deployment steps](docs/learners.md) before upgrading.
+
+The English/Persian seed has **504 original curated words**, not the textbook *504 Absolutely Essential Words*. It is imported idempotently even when German content already exists. Persian learners receive Persian controls, progress summaries, onboarding and English pronunciation (`en-US-JennyNeural`). German speech and existing cache identities remain compatible.
+
+`/sample` sends a course-specific schema-v2 template and ChatGPT instructions; it is also sent during first onboarding. Download [English/Persian sample JSON](samples/sample-en-fa.json), [German/English sample JSON](samples/sample-de-en.json), and [Persian ChatGPT instructions](samples/chatgpt-fa.md). Schema v1 German files remain accepted for German learners only. Schema v2 uses `targetText` and explicit `courseId`; the internal `German` database column is retained for migration compatibility.
+
+New Telegram uploads are private to the importing learner; bundled seed content is shared only within its course. External lesson/card IDs are namespaced internally by course and owner. Exports contain only the requesting learner's visible course content, reviews, retries and progress. Identity-changing reimports require new card IDs.

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "lessonId": "my-lesson-001",
+  "title": "My original lesson",
+  "cards": [
+    {
+      "id": "word-001",
+      "kind": "vocabulary",
+      "meaning": "فرصت",
+      "tip": "برای یک موقعیت مناسب از این واژه استفاده کن.",
+      "examples": [
+        "This is a good opportunity. — این فرصت خوبی است."
+      ],
+      "targetText": "opportunity"
+    }
+  ],
+  "courseId": "en-fa"
+}

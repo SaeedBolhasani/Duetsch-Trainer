@@ -1,0 +1,3032 @@
+{
+  "schemaVersion": 2,
+  "courseId": "en-fa",
+  "lessonId": "curated-504-v1",
+  "title": "504 original English words with Persian meanings — not the textbook",
+  "cards": [
+    {
+      "id": "curated-001",
+      "kind": "vocabulary",
+      "targetText": "able",
+      "meaning": "توانا"
+    },
+    {
+      "id": "curated-002",
+      "kind": "vocabulary",
+      "targetText": "above",
+      "meaning": "بالای"
+    },
+    {
+      "id": "curated-003",
+      "kind": "vocabulary",
+      "targetText": "accident",
+      "meaning": "حادثه"
+    },
+    {
+      "id": "curated-004",
+      "kind": "vocabulary",
+      "targetText": "achieve",
+      "meaning": "به دست آوردن"
+    },
+    {
+      "id": "curated-005",
+      "kind": "vocabulary",
+      "targetText": "act",
+      "meaning": "عمل کردن"
+    },
+    {
+      "id": "curated-006",
+      "kind": "vocabulary",
+      "targetText": "active",
+      "meaning": "فعال"
+    },
+    {
+      "id": "curated-007",
+      "kind": "vocabulary",
+      "targetText": "actor",
+      "meaning": "بازیگر"
+    },
+    {
+      "id": "curated-008",
+      "kind": "vocabulary",
+      "targetText": "add",
+      "meaning": "اضافه کردن"
+    },
+    {
+      "id": "curated-009",
+      "kind": "vocabulary",
+      "targetText": "admire",
+      "meaning": "تحسین کردن"
+    },
+    {
+      "id": "curated-010",
+      "kind": "vocabulary",
+      "targetText": "advice",
+      "meaning": "نصیحت"
+    },
+    {
+      "id": "curated-011",
+      "kind": "vocabulary",
+      "targetText": "after",
+      "meaning": "پس از"
+    },
+    {
+      "id": "curated-012",
+      "kind": "vocabulary",
+      "targetText": "again",
+      "meaning": "دوباره"
+    },
+    {
+      "id": "curated-013",
+      "kind": "vocabulary",
+      "targetText": "age",
+      "meaning": "سن"
+    },
+    {
+      "id": "curated-014",
+      "kind": "vocabulary",
+      "targetText": "ahead",
+      "meaning": "جلوتر"
+    },
+    {
+      "id": "curated-015",
+      "kind": "vocabulary",
+      "targetText": "aim",
+      "meaning": "هدف"
+    },
+    {
+      "id": "curated-016",
+      "kind": "vocabulary",
+      "targetText": "alarm",
+      "meaning": "زنگ هشدار"
+    },
+    {
+      "id": "curated-017",
+      "kind": "vocabulary",
+      "targetText": "allow",
+      "meaning": "اجازه دادن"
+    },
+    {
+      "id": "curated-018",
+      "kind": "vocabulary",
+      "targetText": "alone",
+      "meaning": "تنها"
+    },
+    {
+      "id": "curated-019",
+      "kind": "vocabulary",
+      "targetText": "already",
+      "meaning": "قبلاً"
+    },
+    {
+      "id": "curated-020",
+      "kind": "vocabulary",
+      "targetText": "although",
+      "meaning": "اگرچه"
+    },
+    {
+      "id": "curated-021",
+      "kind": "vocabulary",
+      "targetText": "amount",
+      "meaning": "مقدار"
+    },
+    {
+      "id": "curated-022",
+      "kind": "vocabulary",
+      "targetText": "angry",
+      "meaning": "عصبانی"
+    },
+    {
+      "id": "curated-023",
+      "kind": "vocabulary",
+      "targetText": "announce",
+      "meaning": "اعلام کردن"
+    },
+    {
+      "id": "curated-024",
+      "kind": "vocabulary",
+      "targetText": "another",
+      "meaning": "دیگری"
+    },
+    {
+      "id": "curated-025",
+      "kind": "vocabulary",
+      "targetText": "anxious",
+      "meaning": "نگران"
+    },
+    {
+      "id": "curated-026",
+      "kind": "vocabulary",
+      "targetText": "anywhere",
+      "meaning": "هر جایی"
+    },
+    {
+      "id": "curated-027",
+      "kind": "vocabulary",
+      "targetText": "appear",
+      "meaning": "ظاهر شدن"
+    },
+    {
+      "id": "curated-028",
+      "kind": "vocabulary",
+      "targetText": "apply",
+      "meaning": "درخواست دادن"
+    },
+    {
+      "id": "curated-029",
+      "kind": "vocabulary",
+      "targetText": "appreciate",
+      "meaning": "قدردانی کردن"
+    },
+    {
+      "id": "curated-030",
+      "kind": "vocabulary",
+      "targetText": "argue",
+      "meaning": "بحث کردن"
+    },
+    {
+      "id": "curated-031",
+      "kind": "vocabulary",
+      "targetText": "around",
+      "meaning": "اطراف"
+    },
+    {
+      "id": "curated-032",
+      "kind": "vocabulary",
+      "targetText": "arrive",
+      "meaning": "رسیدن"
+    },
+    {
+      "id": "curated-033",
+      "kind": "vocabulary",
+      "targetText": "art",
+      "meaning": "هنر"
+    },
+    {
+      "id": "curated-034",
+      "kind": "vocabulary",
+      "targetText": "artist",
+      "meaning": "هنرمند"
+    },
+    {
+      "id": "curated-035",
+      "kind": "vocabulary",
+      "targetText": "attack",
+      "meaning": "حمله کردن"
+    },
+    {
+      "id": "curated-036",
+      "kind": "vocabulary",
+      "targetText": "attend",
+      "meaning": "حضور یافتن"
+    },
+    {
+      "id": "curated-037",
+      "kind": "vocabulary",
+      "targetText": "attitude",
+      "meaning": "نگرش"
+    },
+    {
+      "id": "curated-038",
+      "kind": "vocabulary",
+      "targetText": "aunt",
+      "meaning": "عمه یا خاله"
+    },
+    {
+      "id": "curated-039",
+      "kind": "vocabulary",
+      "targetText": "available",
+      "meaning": "در دسترس"
+    },
+    {
+      "id": "curated-040",
+      "kind": "vocabulary",
+      "targetText": "awake",
+      "meaning": "بیدار"
+    },
+    {
+      "id": "curated-041",
+      "kind": "vocabulary",
+      "targetText": "baby",
+      "meaning": "نوزاد"
+    },
+    {
+      "id": "curated-042",
+      "kind": "vocabulary",
+      "targetText": "back",
+      "meaning": "پشت"
+    },
+    {
+      "id": "curated-043",
+      "kind": "vocabulary",
+      "targetText": "bad",
+      "meaning": "بد"
+    },
+    {
+      "id": "curated-044",
+      "kind": "vocabulary",
+      "targetText": "balance",
+      "meaning": "تعادل"
+    },
+    {
+      "id": "curated-045",
+      "kind": "vocabulary",
+      "targetText": "bank",
+      "meaning": "بانک"
+    },
+    {
+      "id": "curated-046",
+      "kind": "vocabulary",
+      "targetText": "basket",
+      "meaning": "سبد"
+    },
+    {
+      "id": "curated-047",
+      "kind": "vocabulary",
+      "targetText": "battery",
+      "meaning": "باتری"
+    },
+    {
+      "id": "curated-048",
+      "kind": "vocabulary",
+      "targetText": "beautiful",
+      "meaning": "زیبا"
+    },
+    {
+      "id": "curated-049",
+      "kind": "vocabulary",
+      "targetText": "bed",
+      "meaning": "تختخواب"
+    },
+    {
+      "id": "curated-050",
+      "kind": "vocabulary",
+      "targetText": "before",
+      "meaning": "پیش از"
+    },
+    {
+      "id": "curated-051",
+      "kind": "vocabulary",
+      "targetText": "begin",
+      "meaning": "شروع کردن"
+    },
+    {
+      "id": "curated-052",
+      "kind": "vocabulary",
+      "targetText": "behind",
+      "meaning": "پشت سر"
+    },
+    {
+      "id": "curated-053",
+      "kind": "vocabulary",
+      "targetText": "belong",
+      "meaning": "تعلق داشتن"
+    },
+    {
+      "id": "curated-054",
+      "kind": "vocabulary",
+      "targetText": "beside",
+      "meaning": "کنار"
+    },
+    {
+      "id": "curated-055",
+      "kind": "vocabulary",
+      "targetText": "bicycle",
+      "meaning": "دوچرخه"
+    },
+    {
+      "id": "curated-056",
+      "kind": "vocabulary",
+      "targetText": "bill",
+      "meaning": "صورت‌حساب"
+    },
+    {
+      "id": "curated-057",
+      "kind": "vocabulary",
+      "targetText": "birthday",
+      "meaning": "روز تولد"
+    },
+    {
+      "id": "curated-058",
+      "kind": "vocabulary",
+      "targetText": "black",
+      "meaning": "سیاه"
+    },
+    {
+      "id": "curated-059",
+      "kind": "vocabulary",
+      "targetText": "block",
+      "meaning": "مسدود کردن"
+    },
+    {
+      "id": "curated-060",
+      "kind": "vocabulary",
+      "targetText": "blood",
+      "meaning": "خون"
+    },
+    {
+      "id": "curated-061",
+      "kind": "vocabulary",
+      "targetText": "board",
+      "meaning": "تخته"
+    },
+    {
+      "id": "curated-062",
+      "kind": "vocabulary",
+      "targetText": "body",
+      "meaning": "بدن"
+    },
+    {
+      "id": "curated-063",
+      "kind": "vocabulary",
+      "targetText": "bone",
+      "meaning": "استخوان"
+    },
+    {
+      "id": "curated-064",
+      "kind": "vocabulary",
+      "targetText": "bored",
+      "meaning": "بی‌حوصله"
+    },
+    {
+      "id": "curated-065",
+      "kind": "vocabulary",
+      "targetText": "bottle",
+      "meaning": "بطری"
+    },
+    {
+      "id": "curated-066",
+      "kind": "vocabulary",
+      "targetText": "bowl",
+      "meaning": "کاسه"
+    },
+    {
+      "id": "curated-067",
+      "kind": "vocabulary",
+      "targetText": "brain",
+      "meaning": "مغز"
+    },
+    {
+      "id": "curated-068",
+      "kind": "vocabulary",
+      "targetText": "brave",
+      "meaning": "شجاع"
+    },
+    {
+      "id": "curated-069",
+      "kind": "vocabulary",
+      "targetText": "break",
+      "meaning": "شکستن"
+    },
+    {
+      "id": "curated-070",
+      "kind": "vocabulary",
+      "targetText": "breathe",
+      "meaning": "نفس کشیدن"
+    },
+    {
+      "id": "curated-071",
+      "kind": "vocabulary",
+      "targetText": "bright",
+      "meaning": "روشن"
+    },
+    {
+      "id": "curated-072",
+      "kind": "vocabulary",
+      "targetText": "broad",
+      "meaning": "پهن"
+    },
+    {
+      "id": "curated-073",
+      "kind": "vocabulary",
+      "targetText": "brother",
+      "meaning": "برادر"
+    },
+    {
+      "id": "curated-074",
+      "kind": "vocabulary",
+      "targetText": "build",
+      "meaning": "ساختن"
+    },
+    {
+      "id": "curated-075",
+      "kind": "vocabulary",
+      "targetText": "burn",
+      "meaning": "سوختن"
+    },
+    {
+      "id": "curated-076",
+      "kind": "vocabulary",
+      "targetText": "business",
+      "meaning": "کسب‌وکار"
+    },
+    {
+      "id": "curated-077",
+      "kind": "vocabulary",
+      "targetText": "butter",
+      "meaning": "کره"
+    },
+    {
+      "id": "curated-078",
+      "kind": "vocabulary",
+      "targetText": "button",
+      "meaning": "دکمه"
+    },
+    {
+      "id": "curated-079",
+      "kind": "vocabulary",
+      "targetText": "cake",
+      "meaning": "کیک"
+    },
+    {
+      "id": "curated-080",
+      "kind": "vocabulary",
+      "targetText": "call",
+      "meaning": "تماس گرفتن"
+    },
+    {
+      "id": "curated-081",
+      "kind": "vocabulary",
+      "targetText": "camera",
+      "meaning": "دوربین"
+    },
+    {
+      "id": "curated-082",
+      "kind": "vocabulary",
+      "targetText": "cancel",
+      "meaning": "لغو کردن"
+    },
+    {
+      "id": "curated-083",
+      "kind": "vocabulary",
+      "targetText": "car",
+      "meaning": "خودرو"
+    },
+    {
+      "id": "curated-084",
+      "kind": "vocabulary",
+      "targetText": "care",
+      "meaning": "مراقبت"
+    },
+    {
+      "id": "curated-085",
+      "kind": "vocabulary",
+      "targetText": "carpet",
+      "meaning": "فرش"
+    },
+    {
+      "id": "curated-086",
+      "kind": "vocabulary",
+      "targetText": "case",
+      "meaning": "مورد"
+    },
+    {
+      "id": "curated-087",
+      "kind": "vocabulary",
+      "targetText": "cash",
+      "meaning": "پول نقد"
+    },
+    {
+      "id": "curated-088",
+      "kind": "vocabulary",
+      "targetText": "cause",
+      "meaning": "علت"
+    },
+    {
+      "id": "curated-089",
+      "kind": "vocabulary",
+      "targetText": "center",
+      "meaning": "مرکز"
+    },
+    {
+      "id": "curated-090",
+      "kind": "vocabulary",
+      "targetText": "certain",
+      "meaning": "مطمئن"
+    },
+    {
+      "id": "curated-091",
+      "kind": "vocabulary",
+      "targetText": "chance",
+      "meaning": "فرصت"
+    },
+    {
+      "id": "curated-092",
+      "kind": "vocabulary",
+      "targetText": "character",
+      "meaning": "شخصیت"
+    },
+    {
+      "id": "curated-093",
+      "kind": "vocabulary",
+      "targetText": "check",
+      "meaning": "بررسی کردن"
+    },
+    {
+      "id": "curated-094",
+      "kind": "vocabulary",
+      "targetText": "chemical",
+      "meaning": "مادهٔ شیمیایی"
+    },
+    {
+      "id": "curated-095",
+      "kind": "vocabulary",
+      "targetText": "chicken",
+      "meaning": "مرغ"
+    },
+    {
+      "id": "curated-096",
+      "kind": "vocabulary",
+      "targetText": "child",
+      "meaning": "کودک"
+    },
+    {
+      "id": "curated-097",
+      "kind": "vocabulary",
+      "targetText": "choose",
+      "meaning": "انتخاب کردن"
+    },
+    {
+      "id": "curated-098",
+      "kind": "vocabulary",
+      "targetText": "claim",
+      "meaning": "ادعا کردن"
+    },
+    {
+      "id": "curated-099",
+      "kind": "vocabulary",
+      "targetText": "clean",
+      "meaning": "تمیز"
+    },
+    {
+      "id": "curated-100",
+      "kind": "vocabulary",
+      "targetText": "clever",
+      "meaning": "باهوش"
+    },
+    {
+      "id": "curated-101",
+      "kind": "vocabulary",
+      "targetText": "clock",
+      "meaning": "ساعت دیواری"
+    },
+    {
+      "id": "curated-102",
+      "kind": "vocabulary",
+      "targetText": "clothes",
+      "meaning": "لباس‌ها"
+    },
+    {
+      "id": "curated-103",
+      "kind": "vocabulary",
+      "targetText": "coast",
+      "meaning": "کرانه"
+    },
+    {
+      "id": "curated-104",
+      "kind": "vocabulary",
+      "targetText": "coffee",
+      "meaning": "قهوه"
+    },
+    {
+      "id": "curated-105",
+      "kind": "vocabulary",
+      "targetText": "cold",
+      "meaning": "سرد"
+    },
+    {
+      "id": "curated-106",
+      "kind": "vocabulary",
+      "targetText": "college",
+      "meaning": "دانشکده"
+    },
+    {
+      "id": "curated-107",
+      "kind": "vocabulary",
+      "targetText": "comfortable",
+      "meaning": "راحت"
+    },
+    {
+      "id": "curated-108",
+      "kind": "vocabulary",
+      "targetText": "community",
+      "meaning": "جامعه"
+    },
+    {
+      "id": "curated-109",
+      "kind": "vocabulary",
+      "targetText": "compare",
+      "meaning": "مقایسه کردن"
+    },
+    {
+      "id": "curated-110",
+      "kind": "vocabulary",
+      "targetText": "complete",
+      "meaning": "کامل"
+    },
+    {
+      "id": "curated-111",
+      "kind": "vocabulary",
+      "targetText": "concentrate",
+      "meaning": "تمرکز کردن"
+    },
+    {
+      "id": "curated-112",
+      "kind": "vocabulary",
+      "targetText": "confident",
+      "meaning": "بااعتمادبه‌نفس"
+    },
+    {
+      "id": "curated-113",
+      "kind": "vocabulary",
+      "targetText": "connect",
+      "meaning": "وصل کردن"
+    },
+    {
+      "id": "curated-114",
+      "kind": "vocabulary",
+      "targetText": "consider",
+      "meaning": "در نظر گرفتن"
+    },
+    {
+      "id": "curated-115",
+      "kind": "vocabulary",
+      "targetText": "contain",
+      "meaning": "شامل بودن"
+    },
+    {
+      "id": "curated-116",
+      "kind": "vocabulary",
+      "targetText": "control",
+      "meaning": "کنترل کردن"
+    },
+    {
+      "id": "curated-117",
+      "kind": "vocabulary",
+      "targetText": "cool",
+      "meaning": "خنک"
+    },
+    {
+      "id": "curated-118",
+      "kind": "vocabulary",
+      "targetText": "corner",
+      "meaning": "گوشه"
+    },
+    {
+      "id": "curated-119",
+      "kind": "vocabulary",
+      "targetText": "cost",
+      "meaning": "هزینه"
+    },
+    {
+      "id": "curated-120",
+      "kind": "vocabulary",
+      "targetText": "cough",
+      "meaning": "سرفه"
+    },
+    {
+      "id": "curated-121",
+      "kind": "vocabulary",
+      "targetText": "country",
+      "meaning": "کشور"
+    },
+    {
+      "id": "curated-122",
+      "kind": "vocabulary",
+      "targetText": "cousin",
+      "meaning": "پسرعمو یا دخترعمو و دیگر فرزندان عمه، خاله و دایی"
+    },
+    {
+      "id": "curated-123",
+      "kind": "vocabulary",
+      "targetText": "cover",
+      "meaning": "پوشاندن"
+    },
+    {
+      "id": "curated-124",
+      "kind": "vocabulary",
+      "targetText": "creative",
+      "meaning": "خلاق"
+    },
+    {
+      "id": "curated-125",
+      "kind": "vocabulary",
+      "targetText": "cry",
+      "meaning": "گریه کردن"
+    },
+    {
+      "id": "curated-126",
+      "kind": "vocabulary",
+      "targetText": "cup",
+      "meaning": "فنجان"
+    },
+    {
+      "id": "curated-127",
+      "kind": "vocabulary",
+      "targetText": "curtain",
+      "meaning": "پرده"
+    },
+    {
+      "id": "curated-128",
+      "kind": "vocabulary",
+      "targetText": "cut",
+      "meaning": "بریدن"
+    },
+    {
+      "id": "curated-129",
+      "kind": "vocabulary",
+      "targetText": "damage",
+      "meaning": "آسیب"
+    },
+    {
+      "id": "curated-130",
+      "kind": "vocabulary",
+      "targetText": "danger",
+      "meaning": "خطر"
+    },
+    {
+      "id": "curated-131",
+      "kind": "vocabulary",
+      "targetText": "date",
+      "meaning": "تاریخ"
+    },
+    {
+      "id": "curated-132",
+      "kind": "vocabulary",
+      "targetText": "day",
+      "meaning": "روز"
+    },
+    {
+      "id": "curated-133",
+      "kind": "vocabulary",
+      "targetText": "deal",
+      "meaning": "توافق"
+    },
+    {
+      "id": "curated-134",
+      "kind": "vocabulary",
+      "targetText": "death",
+      "meaning": "مرگ"
+    },
+    {
+      "id": "curated-135",
+      "kind": "vocabulary",
+      "targetText": "deep",
+      "meaning": "عمیق"
+    },
+    {
+      "id": "curated-136",
+      "kind": "vocabulary",
+      "targetText": "degree",
+      "meaning": "درجه"
+    },
+    {
+      "id": "curated-137",
+      "kind": "vocabulary",
+      "targetText": "deliver",
+      "meaning": "تحویل دادن"
+    },
+    {
+      "id": "curated-138",
+      "kind": "vocabulary",
+      "targetText": "dentist",
+      "meaning": "دندان‌پزشک"
+    },
+    {
+      "id": "curated-139",
+      "kind": "vocabulary",
+      "targetText": "depend",
+      "meaning": "بستگی داشتن"
+    },
+    {
+      "id": "curated-140",
+      "kind": "vocabulary",
+      "targetText": "desert",
+      "meaning": "بیابان"
+    },
+    {
+      "id": "curated-141",
+      "kind": "vocabulary",
+      "targetText": "design",
+      "meaning": "طراحی"
+    },
+    {
+      "id": "curated-142",
+      "kind": "vocabulary",
+      "targetText": "develop",
+      "meaning": "توسعه دادن"
+    },
+    {
+      "id": "curated-143",
+      "kind": "vocabulary",
+      "targetText": "die",
+      "meaning": "مردن"
+    },
+    {
+      "id": "curated-144",
+      "kind": "vocabulary",
+      "targetText": "difficult",
+      "meaning": "دشوار"
+    },
+    {
+      "id": "curated-145",
+      "kind": "vocabulary",
+      "targetText": "direction",
+      "meaning": "جهت"
+    },
+    {
+      "id": "curated-146",
+      "kind": "vocabulary",
+      "targetText": "disappear",
+      "meaning": "ناپدید شدن"
+    },
+    {
+      "id": "curated-147",
+      "kind": "vocabulary",
+      "targetText": "discuss",
+      "meaning": "گفت‌وگو کردن"
+    },
+    {
+      "id": "curated-148",
+      "kind": "vocabulary",
+      "targetText": "dish",
+      "meaning": "ظرف غذا"
+    },
+    {
+      "id": "curated-149",
+      "kind": "vocabulary",
+      "targetText": "divide",
+      "meaning": "تقسیم کردن"
+    },
+    {
+      "id": "curated-150",
+      "kind": "vocabulary",
+      "targetText": "doctor",
+      "meaning": "پزشک"
+    },
+    {
+      "id": "curated-151",
+      "kind": "vocabulary",
+      "targetText": "double",
+      "meaning": "دو برابر"
+    },
+    {
+      "id": "curated-152",
+      "kind": "vocabulary",
+      "targetText": "down",
+      "meaning": "پایین"
+    },
+    {
+      "id": "curated-153",
+      "kind": "vocabulary",
+      "targetText": "dream",
+      "meaning": "رؤیا"
+    },
+    {
+      "id": "curated-154",
+      "kind": "vocabulary",
+      "targetText": "drink",
+      "meaning": "نوشیدن"
+    },
+    {
+      "id": "curated-155",
+      "kind": "vocabulary",
+      "targetText": "drop",
+      "meaning": "افتادن"
+    },
+    {
+      "id": "curated-156",
+      "kind": "vocabulary",
+      "targetText": "dust",
+      "meaning": "گردوغبار"
+    },
+    {
+      "id": "curated-157",
+      "kind": "vocabulary",
+      "targetText": "each",
+      "meaning": "هر یک"
+    },
+    {
+      "id": "curated-158",
+      "kind": "vocabulary",
+      "targetText": "early",
+      "meaning": "زود"
+    },
+    {
+      "id": "curated-159",
+      "kind": "vocabulary",
+      "targetText": "earn",
+      "meaning": "درآمد کسب کردن"
+    },
+    {
+      "id": "curated-160",
+      "kind": "vocabulary",
+      "targetText": "east",
+      "meaning": "شرق"
+    },
+    {
+      "id": "curated-161",
+      "kind": "vocabulary",
+      "targetText": "edge",
+      "meaning": "لبه"
+    },
+    {
+      "id": "curated-162",
+      "kind": "vocabulary",
+      "targetText": "effect",
+      "meaning": "اثر"
+    },
+    {
+      "id": "curated-163",
+      "kind": "vocabulary",
+      "targetText": "egg",
+      "meaning": "تخم‌مرغ"
+    },
+    {
+      "id": "curated-164",
+      "kind": "vocabulary",
+      "targetText": "either",
+      "meaning": "هر یک از دو مورد"
+    },
+    {
+      "id": "curated-165",
+      "kind": "vocabulary",
+      "targetText": "element",
+      "meaning": "عنصر"
+    },
+    {
+      "id": "curated-166",
+      "kind": "vocabulary",
+      "targetText": "else",
+      "meaning": "دیگر"
+    },
+    {
+      "id": "curated-167",
+      "kind": "vocabulary",
+      "targetText": "embarrassed",
+      "meaning": "خجالت‌زده"
+    },
+    {
+      "id": "curated-168",
+      "kind": "vocabulary",
+      "targetText": "emergency",
+      "meaning": "وضعیت اضطراری"
+    },
+    {
+      "id": "curated-169",
+      "kind": "vocabulary",
+      "targetText": "employ",
+      "meaning": "استخدام کردن"
+    },
+    {
+      "id": "curated-170",
+      "kind": "vocabulary",
+      "targetText": "encourage",
+      "meaning": "تشویق کردن"
+    },
+    {
+      "id": "curated-171",
+      "kind": "vocabulary",
+      "targetText": "energy",
+      "meaning": "انرژی"
+    },
+    {
+      "id": "curated-172",
+      "kind": "vocabulary",
+      "targetText": "enough",
+      "meaning": "کافی"
+    },
+    {
+      "id": "curated-173",
+      "kind": "vocabulary",
+      "targetText": "entire",
+      "meaning": "تمام"
+    },
+    {
+      "id": "curated-174",
+      "kind": "vocabulary",
+      "targetText": "environment",
+      "meaning": "محیط‌زیست"
+    },
+    {
+      "id": "curated-175",
+      "kind": "vocabulary",
+      "targetText": "error",
+      "meaning": "خطا"
+    },
+    {
+      "id": "curated-176",
+      "kind": "vocabulary",
+      "targetText": "especially",
+      "meaning": "به‌ویژه"
+    },
+    {
+      "id": "curated-177",
+      "kind": "vocabulary",
+      "targetText": "evening",
+      "meaning": "عصر"
+    },
+    {
+      "id": "curated-178",
+      "kind": "vocabulary",
+      "targetText": "ever",
+      "meaning": "تا به حال"
+    },
+    {
+      "id": "curated-179",
+      "kind": "vocabulary",
+      "targetText": "evidence",
+      "meaning": "شاهد و مدرک"
+    },
+    {
+      "id": "curated-180",
+      "kind": "vocabulary",
+      "targetText": "example",
+      "meaning": "مثال"
+    },
+    {
+      "id": "curated-181",
+      "kind": "vocabulary",
+      "targetText": "except",
+      "meaning": "به‌جز"
+    },
+    {
+      "id": "curated-182",
+      "kind": "vocabulary",
+      "targetText": "excited",
+      "meaning": "هیجان‌زده"
+    },
+    {
+      "id": "curated-183",
+      "kind": "vocabulary",
+      "targetText": "exercise",
+      "meaning": "تمرین"
+    },
+    {
+      "id": "curated-184",
+      "kind": "vocabulary",
+      "targetText": "expect",
+      "meaning": "انتظار داشتن"
+    },
+    {
+      "id": "curated-185",
+      "kind": "vocabulary",
+      "targetText": "explain",
+      "meaning": "توضیح دادن"
+    },
+    {
+      "id": "curated-186",
+      "kind": "vocabulary",
+      "targetText": "express",
+      "meaning": "بیان کردن"
+    },
+    {
+      "id": "curated-187",
+      "kind": "vocabulary",
+      "targetText": "eye",
+      "meaning": "چشم"
+    },
+    {
+      "id": "curated-188",
+      "kind": "vocabulary",
+      "targetText": "fact",
+      "meaning": "واقعیت"
+    },
+    {
+      "id": "curated-189",
+      "kind": "vocabulary",
+      "targetText": "fail",
+      "meaning": "موفق نشدن"
+    },
+    {
+      "id": "curated-190",
+      "kind": "vocabulary",
+      "targetText": "false",
+      "meaning": "نادرست"
+    },
+    {
+      "id": "curated-191",
+      "kind": "vocabulary",
+      "targetText": "family",
+      "meaning": "خانواده"
+    },
+    {
+      "id": "curated-192",
+      "kind": "vocabulary",
+      "targetText": "far",
+      "meaning": "دور"
+    },
+    {
+      "id": "curated-193",
+      "kind": "vocabulary",
+      "targetText": "fast",
+      "meaning": "سریع"
+    },
+    {
+      "id": "curated-194",
+      "kind": "vocabulary",
+      "targetText": "fear",
+      "meaning": "ترس"
+    },
+    {
+      "id": "curated-195",
+      "kind": "vocabulary",
+      "targetText": "feed",
+      "meaning": "غذا دادن"
+    },
+    {
+      "id": "curated-196",
+      "kind": "vocabulary",
+      "targetText": "female",
+      "meaning": "مونث"
+    },
+    {
+      "id": "curated-197",
+      "kind": "vocabulary",
+      "targetText": "festival",
+      "meaning": "جشنواره"
+    },
+    {
+      "id": "curated-198",
+      "kind": "vocabulary",
+      "targetText": "field",
+      "meaning": "میدان یا زمین کشاورزی"
+    },
+    {
+      "id": "curated-199",
+      "kind": "vocabulary",
+      "targetText": "film",
+      "meaning": "فیلم"
+    },
+    {
+      "id": "curated-200",
+      "kind": "vocabulary",
+      "targetText": "find",
+      "meaning": "پیدا کردن"
+    },
+    {
+      "id": "curated-201",
+      "kind": "vocabulary",
+      "targetText": "finger",
+      "meaning": "انگشت"
+    },
+    {
+      "id": "curated-202",
+      "kind": "vocabulary",
+      "targetText": "fire",
+      "meaning": "آتش"
+    },
+    {
+      "id": "curated-203",
+      "kind": "vocabulary",
+      "targetText": "first",
+      "meaning": "اول"
+    },
+    {
+      "id": "curated-204",
+      "kind": "vocabulary",
+      "targetText": "fish",
+      "meaning": "ماهی"
+    },
+    {
+      "id": "curated-205",
+      "kind": "vocabulary",
+      "targetText": "flag",
+      "meaning": "پرچم"
+    },
+    {
+      "id": "curated-206",
+      "kind": "vocabulary",
+      "targetText": "flight",
+      "meaning": "پرواز"
+    },
+    {
+      "id": "curated-207",
+      "kind": "vocabulary",
+      "targetText": "flower",
+      "meaning": "گل"
+    },
+    {
+      "id": "curated-208",
+      "kind": "vocabulary",
+      "targetText": "focus",
+      "meaning": "تمرکز"
+    },
+    {
+      "id": "curated-209",
+      "kind": "vocabulary",
+      "targetText": "foot",
+      "meaning": "پا"
+    },
+    {
+      "id": "curated-210",
+      "kind": "vocabulary",
+      "targetText": "foreign",
+      "meaning": "خارجی"
+    },
+    {
+      "id": "curated-211",
+      "kind": "vocabulary",
+      "targetText": "forget",
+      "meaning": "فراموش کردن"
+    },
+    {
+      "id": "curated-212",
+      "kind": "vocabulary",
+      "targetText": "fork",
+      "meaning": "چنگال"
+    },
+    {
+      "id": "curated-213",
+      "kind": "vocabulary",
+      "targetText": "form",
+      "meaning": "فرم"
+    },
+    {
+      "id": "curated-214",
+      "kind": "vocabulary",
+      "targetText": "freeze",
+      "meaning": "یخ زدن"
+    },
+    {
+      "id": "curated-215",
+      "kind": "vocabulary",
+      "targetText": "friend",
+      "meaning": "دوست"
+    },
+    {
+      "id": "curated-216",
+      "kind": "vocabulary",
+      "targetText": "frightened",
+      "meaning": "ترسیده"
+    },
+    {
+      "id": "curated-217",
+      "kind": "vocabulary",
+      "targetText": "fruit",
+      "meaning": "میوه"
+    },
+    {
+      "id": "curated-218",
+      "kind": "vocabulary",
+      "targetText": "fun",
+      "meaning": "سرگرمی"
+    },
+    {
+      "id": "curated-219",
+      "kind": "vocabulary",
+      "targetText": "gain",
+      "meaning": "به دست آوردن سود"
+    },
+    {
+      "id": "curated-220",
+      "kind": "vocabulary",
+      "targetText": "garden",
+      "meaning": "باغ"
+    },
+    {
+      "id": "curated-221",
+      "kind": "vocabulary",
+      "targetText": "gather",
+      "meaning": "گرد هم آوردن"
+    },
+    {
+      "id": "curated-222",
+      "kind": "vocabulary",
+      "targetText": "general",
+      "meaning": "عمومی"
+    },
+    {
+      "id": "curated-223",
+      "kind": "vocabulary",
+      "targetText": "gentle",
+      "meaning": "ملایم"
+    },
+    {
+      "id": "curated-224",
+      "kind": "vocabulary",
+      "targetText": "girl",
+      "meaning": "دختر"
+    },
+    {
+      "id": "curated-225",
+      "kind": "vocabulary",
+      "targetText": "glad",
+      "meaning": "خوشحال"
+    },
+    {
+      "id": "curated-226",
+      "kind": "vocabulary",
+      "targetText": "global",
+      "meaning": "جهانی"
+    },
+    {
+      "id": "curated-227",
+      "kind": "vocabulary",
+      "targetText": "go",
+      "meaning": "رفتن"
+    },
+    {
+      "id": "curated-228",
+      "kind": "vocabulary",
+      "targetText": "good",
+      "meaning": "خوب"
+    },
+    {
+      "id": "curated-229",
+      "kind": "vocabulary",
+      "targetText": "grade",
+      "meaning": "نمره"
+    },
+    {
+      "id": "curated-230",
+      "kind": "vocabulary",
+      "targetText": "grandfather",
+      "meaning": "پدربزرگ"
+    },
+    {
+      "id": "curated-231",
+      "kind": "vocabulary",
+      "targetText": "grandmother",
+      "meaning": "مادربزرگ"
+    },
+    {
+      "id": "curated-232",
+      "kind": "vocabulary",
+      "targetText": "grateful",
+      "meaning": "سپاسگزار"
+    },
+    {
+      "id": "curated-233",
+      "kind": "vocabulary",
+      "targetText": "greet",
+      "meaning": "سلام کردن"
+    },
+    {
+      "id": "curated-234",
+      "kind": "vocabulary",
+      "targetText": "group",
+      "meaning": "گروه"
+    },
+    {
+      "id": "curated-235",
+      "kind": "vocabulary",
+      "targetText": "guard",
+      "meaning": "نگهبان"
+    },
+    {
+      "id": "curated-236",
+      "kind": "vocabulary",
+      "targetText": "guest",
+      "meaning": "مهمان"
+    },
+    {
+      "id": "curated-237",
+      "kind": "vocabulary",
+      "targetText": "guilty",
+      "meaning": "گناهکار"
+    },
+    {
+      "id": "curated-238",
+      "kind": "vocabulary",
+      "targetText": "half",
+      "meaning": "نصف"
+    },
+    {
+      "id": "curated-239",
+      "kind": "vocabulary",
+      "targetText": "handle",
+      "meaning": "رسیدگی کردن"
+    },
+    {
+      "id": "curated-240",
+      "kind": "vocabulary",
+      "targetText": "happen",
+      "meaning": "اتفاق افتادن"
+    },
+    {
+      "id": "curated-241",
+      "kind": "vocabulary",
+      "targetText": "harbor",
+      "meaning": "بندر"
+    },
+    {
+      "id": "curated-242",
+      "kind": "vocabulary",
+      "targetText": "harm",
+      "meaning": "آسیب رساندن"
+    },
+    {
+      "id": "curated-243",
+      "kind": "vocabulary",
+      "targetText": "have",
+      "meaning": "داشتن"
+    },
+    {
+      "id": "curated-244",
+      "kind": "vocabulary",
+      "targetText": "health",
+      "meaning": "سلامتی"
+    },
+    {
+      "id": "curated-245",
+      "kind": "vocabulary",
+      "targetText": "heart",
+      "meaning": "قلب"
+    },
+    {
+      "id": "curated-246",
+      "kind": "vocabulary",
+      "targetText": "heavy",
+      "meaning": "سنگین"
+    },
+    {
+      "id": "curated-247",
+      "kind": "vocabulary",
+      "targetText": "here",
+      "meaning": "اینجا"
+    },
+    {
+      "id": "curated-248",
+      "kind": "vocabulary",
+      "targetText": "hill",
+      "meaning": "تپه"
+    },
+    {
+      "id": "curated-249",
+      "kind": "vocabulary",
+      "targetText": "history",
+      "meaning": "تاریخ گذشته"
+    },
+    {
+      "id": "curated-250",
+      "kind": "vocabulary",
+      "targetText": "holiday",
+      "meaning": "تعطیلات"
+    },
+    {
+      "id": "curated-251",
+      "kind": "vocabulary",
+      "targetText": "honest",
+      "meaning": "راستگو"
+    },
+    {
+      "id": "curated-252",
+      "kind": "vocabulary",
+      "targetText": "hospital",
+      "meaning": "بیمارستان"
+    },
+    {
+      "id": "curated-253",
+      "kind": "vocabulary",
+      "targetText": "hour",
+      "meaning": "ساعت زمانی"
+    },
+    {
+      "id": "curated-254",
+      "kind": "vocabulary",
+      "targetText": "however",
+      "meaning": "با این حال"
+    },
+    {
+      "id": "curated-255",
+      "kind": "vocabulary",
+      "targetText": "human",
+      "meaning": "انسان"
+    },
+    {
+      "id": "curated-256",
+      "kind": "vocabulary",
+      "targetText": "hurry",
+      "meaning": "عجله کردن"
+    },
+    {
+      "id": "curated-257",
+      "kind": "vocabulary",
+      "targetText": "hurt",
+      "meaning": "صدمه زدن"
+    },
+    {
+      "id": "curated-258",
+      "kind": "vocabulary",
+      "targetText": "ice",
+      "meaning": "یخ"
+    },
+    {
+      "id": "curated-259",
+      "kind": "vocabulary",
+      "targetText": "ignore",
+      "meaning": "نادیده گرفتن"
+    },
+    {
+      "id": "curated-260",
+      "kind": "vocabulary",
+      "targetText": "imagine",
+      "meaning": "تصور کردن"
+    },
+    {
+      "id": "curated-261",
+      "kind": "vocabulary",
+      "targetText": "important",
+      "meaning": "مهم"
+    },
+    {
+      "id": "curated-262",
+      "kind": "vocabulary",
+      "targetText": "improve",
+      "meaning": "بهبود دادن"
+    },
+    {
+      "id": "curated-263",
+      "kind": "vocabulary",
+      "targetText": "independent",
+      "meaning": "مستقل"
+    },
+    {
+      "id": "curated-264",
+      "kind": "vocabulary",
+      "targetText": "influence",
+      "meaning": "تأثیر"
+    },
+    {
+      "id": "curated-265",
+      "kind": "vocabulary",
+      "targetText": "inside",
+      "meaning": "داخل"
+    },
+    {
+      "id": "curated-266",
+      "kind": "vocabulary",
+      "targetText": "instead",
+      "meaning": "به جای آن"
+    },
+    {
+      "id": "curated-267",
+      "kind": "vocabulary",
+      "targetText": "interest",
+      "meaning": "علاقه"
+    },
+    {
+      "id": "curated-268",
+      "kind": "vocabulary",
+      "targetText": "introduce",
+      "meaning": "معرفی کردن"
+    },
+    {
+      "id": "curated-269",
+      "kind": "vocabulary",
+      "targetText": "invite",
+      "meaning": "دعوت کردن"
+    },
+    {
+      "id": "curated-270",
+      "kind": "vocabulary",
+      "targetText": "jacket",
+      "meaning": "کت"
+    },
+    {
+      "id": "curated-271",
+      "kind": "vocabulary",
+      "targetText": "job",
+      "meaning": "شغل"
+    },
+    {
+      "id": "curated-272",
+      "kind": "vocabulary",
+      "targetText": "joke",
+      "meaning": "لطیفه"
+    },
+    {
+      "id": "curated-273",
+      "kind": "vocabulary",
+      "targetText": "juice",
+      "meaning": "آب‌میوه"
+    },
+    {
+      "id": "curated-274",
+      "kind": "vocabulary",
+      "targetText": "keep",
+      "meaning": "نگه داشتن"
+    },
+    {
+      "id": "curated-275",
+      "kind": "vocabulary",
+      "targetText": "key",
+      "meaning": "کلید"
+    },
+    {
+      "id": "curated-276",
+      "kind": "vocabulary",
+      "targetText": "kitchen",
+      "meaning": "آشپزخانه"
+    },
+    {
+      "id": "curated-277",
+      "kind": "vocabulary",
+      "targetText": "knife",
+      "meaning": "چاقو"
+    },
+    {
+      "id": "curated-278",
+      "kind": "vocabulary",
+      "targetText": "know",
+      "meaning": "دانستن"
+    },
+    {
+      "id": "curated-279",
+      "kind": "vocabulary",
+      "targetText": "lake",
+      "meaning": "دریاچه"
+    },
+    {
+      "id": "curated-280",
+      "kind": "vocabulary",
+      "targetText": "language",
+      "meaning": "زبان"
+    },
+    {
+      "id": "curated-281",
+      "kind": "vocabulary",
+      "targetText": "large",
+      "meaning": "بزرگ"
+    },
+    {
+      "id": "curated-282",
+      "kind": "vocabulary",
+      "targetText": "late",
+      "meaning": "دیر"
+    },
+    {
+      "id": "curated-283",
+      "kind": "vocabulary",
+      "targetText": "law",
+      "meaning": "قانون"
+    },
+    {
+      "id": "curated-284",
+      "kind": "vocabulary",
+      "targetText": "lazy",
+      "meaning": "تنبل"
+    },
+    {
+      "id": "curated-285",
+      "kind": "vocabulary",
+      "targetText": "learn",
+      "meaning": "یاد گرفتن"
+    },
+    {
+      "id": "curated-286",
+      "kind": "vocabulary",
+      "targetText": "leave",
+      "meaning": "ترک کردن"
+    },
+    {
+      "id": "curated-287",
+      "kind": "vocabulary",
+      "targetText": "leg",
+      "meaning": "پا از لگن تا مچ"
+    },
+    {
+      "id": "curated-288",
+      "kind": "vocabulary",
+      "targetText": "length",
+      "meaning": "طول"
+    },
+    {
+      "id": "curated-289",
+      "kind": "vocabulary",
+      "targetText": "lesson",
+      "meaning": "درس"
+    },
+    {
+      "id": "curated-290",
+      "kind": "vocabulary",
+      "targetText": "library",
+      "meaning": "کتابخانه"
+    },
+    {
+      "id": "curated-291",
+      "kind": "vocabulary",
+      "targetText": "life",
+      "meaning": "زندگی"
+    },
+    {
+      "id": "curated-292",
+      "kind": "vocabulary",
+      "targetText": "like",
+      "meaning": "دوست داشتن"
+    },
+    {
+      "id": "curated-293",
+      "kind": "vocabulary",
+      "targetText": "limit",
+      "meaning": "محدودیت"
+    },
+    {
+      "id": "curated-294",
+      "kind": "vocabulary",
+      "targetText": "listen",
+      "meaning": "گوش دادن"
+    },
+    {
+      "id": "curated-295",
+      "kind": "vocabulary",
+      "targetText": "little",
+      "meaning": "کوچک"
+    },
+    {
+      "id": "curated-296",
+      "kind": "vocabulary",
+      "targetText": "local",
+      "meaning": "محلی"
+    },
+    {
+      "id": "curated-297",
+      "kind": "vocabulary",
+      "targetText": "lonely",
+      "meaning": "تنها و دلتنگ"
+    },
+    {
+      "id": "curated-298",
+      "kind": "vocabulary",
+      "targetText": "look",
+      "meaning": "نگاه کردن"
+    },
+    {
+      "id": "curated-299",
+      "kind": "vocabulary",
+      "targetText": "loud",
+      "meaning": "با صدای بلند"
+    },
+    {
+      "id": "curated-300",
+      "kind": "vocabulary",
+      "targetText": "low",
+      "meaning": "پایین"
+    },
+    {
+      "id": "curated-301",
+      "kind": "vocabulary",
+      "targetText": "lunch",
+      "meaning": "ناهار"
+    },
+    {
+      "id": "curated-302",
+      "kind": "vocabulary",
+      "targetText": "machine",
+      "meaning": "دستگاه"
+    },
+    {
+      "id": "curated-303",
+      "kind": "vocabulary",
+      "targetText": "main",
+      "meaning": "اصلی"
+    },
+    {
+      "id": "curated-304",
+      "kind": "vocabulary",
+      "targetText": "male",
+      "meaning": "مذکر"
+    },
+    {
+      "id": "curated-305",
+      "kind": "vocabulary",
+      "targetText": "map",
+      "meaning": "نقشه"
+    },
+    {
+      "id": "curated-306",
+      "kind": "vocabulary",
+      "targetText": "marry",
+      "meaning": "ازدواج کردن"
+    },
+    {
+      "id": "curated-307",
+      "kind": "vocabulary",
+      "targetText": "matter",
+      "meaning": "اهمیت داشتن"
+    },
+    {
+      "id": "curated-308",
+      "kind": "vocabulary",
+      "targetText": "mean",
+      "meaning": "معنی دادن"
+    },
+    {
+      "id": "curated-309",
+      "kind": "vocabulary",
+      "targetText": "meat",
+      "meaning": "گوشت"
+    },
+    {
+      "id": "curated-310",
+      "kind": "vocabulary",
+      "targetText": "meet",
+      "meaning": "ملاقات کردن"
+    },
+    {
+      "id": "curated-311",
+      "kind": "vocabulary",
+      "targetText": "member",
+      "meaning": "عضو"
+    },
+    {
+      "id": "curated-312",
+      "kind": "vocabulary",
+      "targetText": "mention",
+      "meaning": "اشاره کردن"
+    },
+    {
+      "id": "curated-313",
+      "kind": "vocabulary",
+      "targetText": "middle",
+      "meaning": "وسط"
+    },
+    {
+      "id": "curated-314",
+      "kind": "vocabulary",
+      "targetText": "mind",
+      "meaning": "ذهن"
+    },
+    {
+      "id": "curated-315",
+      "kind": "vocabulary",
+      "targetText": "mirror",
+      "meaning": "آینه"
+    },
+    {
+      "id": "curated-316",
+      "kind": "vocabulary",
+      "targetText": "mistake",
+      "meaning": "اشتباه"
+    },
+    {
+      "id": "curated-317",
+      "kind": "vocabulary",
+      "targetText": "moment",
+      "meaning": "لحظه"
+    },
+    {
+      "id": "curated-318",
+      "kind": "vocabulary",
+      "targetText": "month",
+      "meaning": "ماه تقویمی"
+    },
+    {
+      "id": "curated-319",
+      "kind": "vocabulary",
+      "targetText": "more",
+      "meaning": "بیشتر"
+    },
+    {
+      "id": "curated-320",
+      "kind": "vocabulary",
+      "targetText": "morning",
+      "meaning": "صبح"
+    },
+    {
+      "id": "curated-321",
+      "kind": "vocabulary",
+      "targetText": "mountain",
+      "meaning": "کوه"
+    },
+    {
+      "id": "curated-322",
+      "kind": "vocabulary",
+      "targetText": "move",
+      "meaning": "حرکت کردن"
+    },
+    {
+      "id": "curated-323",
+      "kind": "vocabulary",
+      "targetText": "name",
+      "meaning": "نام"
+    },
+    {
+      "id": "curated-324",
+      "kind": "vocabulary",
+      "targetText": "nation",
+      "meaning": "ملت"
+    },
+    {
+      "id": "curated-325",
+      "kind": "vocabulary",
+      "targetText": "near",
+      "meaning": "نزدیک"
+    },
+    {
+      "id": "curated-326",
+      "kind": "vocabulary",
+      "targetText": "neck",
+      "meaning": "گردن"
+    },
+    {
+      "id": "curated-327",
+      "kind": "vocabulary",
+      "targetText": "neighbor",
+      "meaning": "همسایه"
+    },
+    {
+      "id": "curated-328",
+      "kind": "vocabulary",
+      "targetText": "new",
+      "meaning": "جدید"
+    },
+    {
+      "id": "curated-329",
+      "kind": "vocabulary",
+      "targetText": "news",
+      "meaning": "خبرها"
+    },
+    {
+      "id": "curated-330",
+      "kind": "vocabulary",
+      "targetText": "nice",
+      "meaning": "خوب و دلپذیر"
+    },
+    {
+      "id": "curated-331",
+      "kind": "vocabulary",
+      "targetText": "noise",
+      "meaning": "سروصدا"
+    },
+    {
+      "id": "curated-332",
+      "kind": "vocabulary",
+      "targetText": "north",
+      "meaning": "شمال"
+    },
+    {
+      "id": "curated-333",
+      "kind": "vocabulary",
+      "targetText": "note",
+      "meaning": "یادداشت"
+    },
+    {
+      "id": "curated-334",
+      "kind": "vocabulary",
+      "targetText": "number",
+      "meaning": "عدد"
+    },
+    {
+      "id": "curated-335",
+      "kind": "vocabulary",
+      "targetText": "object",
+      "meaning": "شیء"
+    },
+    {
+      "id": "curated-336",
+      "kind": "vocabulary",
+      "targetText": "offer",
+      "meaning": "پیشنهاد دادن"
+    },
+    {
+      "id": "curated-337",
+      "kind": "vocabulary",
+      "targetText": "often",
+      "meaning": "اغلب"
+    },
+    {
+      "id": "curated-338",
+      "kind": "vocabulary",
+      "targetText": "oil",
+      "meaning": "روغن"
+    },
+    {
+      "id": "curated-339",
+      "kind": "vocabulary",
+      "targetText": "once",
+      "meaning": "یک بار"
+    },
+    {
+      "id": "curated-340",
+      "kind": "vocabulary",
+      "targetText": "open",
+      "meaning": "باز کردن"
+    },
+    {
+      "id": "curated-341",
+      "kind": "vocabulary",
+      "targetText": "opportunity",
+      "meaning": "فرصت مناسب"
+    },
+    {
+      "id": "curated-342",
+      "kind": "vocabulary",
+      "targetText": "order",
+      "meaning": "سفارش دادن"
+    },
+    {
+      "id": "curated-343",
+      "kind": "vocabulary",
+      "targetText": "other",
+      "meaning": "دیگر"
+    },
+    {
+      "id": "curated-344",
+      "kind": "vocabulary",
+      "targetText": "oven",
+      "meaning": "فر"
+    },
+    {
+      "id": "curated-345",
+      "kind": "vocabulary",
+      "targetText": "page",
+      "meaning": "صفحه"
+    },
+    {
+      "id": "curated-346",
+      "kind": "vocabulary",
+      "targetText": "paint",
+      "meaning": "رنگ کردن"
+    },
+    {
+      "id": "curated-347",
+      "kind": "vocabulary",
+      "targetText": "pair",
+      "meaning": "جفت"
+    },
+    {
+      "id": "curated-348",
+      "kind": "vocabulary",
+      "targetText": "parent",
+      "meaning": "والد"
+    },
+    {
+      "id": "curated-349",
+      "kind": "vocabulary",
+      "targetText": "part",
+      "meaning": "بخش"
+    },
+    {
+      "id": "curated-350",
+      "kind": "vocabulary",
+      "targetText": "party",
+      "meaning": "مهمانی"
+    },
+    {
+      "id": "curated-351",
+      "kind": "vocabulary",
+      "targetText": "patient",
+      "meaning": "صبور"
+    },
+    {
+      "id": "curated-352",
+      "kind": "vocabulary",
+      "targetText": "peace",
+      "meaning": "صلح"
+    },
+    {
+      "id": "curated-353",
+      "kind": "vocabulary",
+      "targetText": "people",
+      "meaning": "مردم"
+    },
+    {
+      "id": "curated-354",
+      "kind": "vocabulary",
+      "targetText": "perhaps",
+      "meaning": "شاید"
+    },
+    {
+      "id": "curated-355",
+      "kind": "vocabulary",
+      "targetText": "phone",
+      "meaning": "تلفن"
+    },
+    {
+      "id": "curated-356",
+      "kind": "vocabulary",
+      "targetText": "photo",
+      "meaning": "عکس"
+    },
+    {
+      "id": "curated-357",
+      "kind": "vocabulary",
+      "targetText": "piece",
+      "meaning": "تکه"
+    },
+    {
+      "id": "curated-358",
+      "kind": "vocabulary",
+      "targetText": "plan",
+      "meaning": "برنامه"
+    },
+    {
+      "id": "curated-359",
+      "kind": "vocabulary",
+      "targetText": "plate",
+      "meaning": "بشقاب"
+    },
+    {
+      "id": "curated-360",
+      "kind": "vocabulary",
+      "targetText": "pleasant",
+      "meaning": "دلپذیر"
+    },
+    {
+      "id": "curated-361",
+      "kind": "vocabulary",
+      "targetText": "pocket",
+      "meaning": "جیب"
+    },
+    {
+      "id": "curated-362",
+      "kind": "vocabulary",
+      "targetText": "police",
+      "meaning": "پلیس"
+    },
+    {
+      "id": "curated-363",
+      "kind": "vocabulary",
+      "targetText": "poor",
+      "meaning": "فقیر"
+    },
+    {
+      "id": "curated-364",
+      "kind": "vocabulary",
+      "targetText": "position",
+      "meaning": "موقعیت"
+    },
+    {
+      "id": "curated-365",
+      "kind": "vocabulary",
+      "targetText": "possible",
+      "meaning": "ممکن"
+    },
+    {
+      "id": "curated-366",
+      "kind": "vocabulary",
+      "targetText": "practice",
+      "meaning": "تمرین کردن"
+    },
+    {
+      "id": "curated-367",
+      "kind": "vocabulary",
+      "targetText": "prefer",
+      "meaning": "ترجیح دادن"
+    },
+    {
+      "id": "curated-368",
+      "kind": "vocabulary",
+      "targetText": "present",
+      "meaning": "حاضر"
+    },
+    {
+      "id": "curated-369",
+      "kind": "vocabulary",
+      "targetText": "private",
+      "meaning": "خصوصی"
+    },
+    {
+      "id": "curated-370",
+      "kind": "vocabulary",
+      "targetText": "produce",
+      "meaning": "تولید کردن"
+    },
+    {
+      "id": "curated-371",
+      "kind": "vocabulary",
+      "targetText": "protect",
+      "meaning": "محافظت کردن"
+    },
+    {
+      "id": "curated-372",
+      "kind": "vocabulary",
+      "targetText": "provide",
+      "meaning": "فراهم کردن"
+    },
+    {
+      "id": "curated-373",
+      "kind": "vocabulary",
+      "targetText": "pull",
+      "meaning": "کشیدن"
+    },
+    {
+      "id": "curated-374",
+      "kind": "vocabulary",
+      "targetText": "purpose",
+      "meaning": "هدف و مقصود"
+    },
+    {
+      "id": "curated-375",
+      "kind": "vocabulary",
+      "targetText": "quality",
+      "meaning": "کیفیت"
+    },
+    {
+      "id": "curated-376",
+      "kind": "vocabulary",
+      "targetText": "quick",
+      "meaning": "سریع"
+    },
+    {
+      "id": "curated-377",
+      "kind": "vocabulary",
+      "targetText": "quite",
+      "meaning": "نسبتاً"
+    },
+    {
+      "id": "curated-378",
+      "kind": "vocabulary",
+      "targetText": "raise",
+      "meaning": "بالا بردن"
+    },
+    {
+      "id": "curated-379",
+      "kind": "vocabulary",
+      "targetText": "read",
+      "meaning": "خواندن"
+    },
+    {
+      "id": "curated-380",
+      "kind": "vocabulary",
+      "targetText": "real",
+      "meaning": "واقعی"
+    },
+    {
+      "id": "curated-381",
+      "kind": "vocabulary",
+      "targetText": "receive",
+      "meaning": "دریافت کردن"
+    },
+    {
+      "id": "curated-382",
+      "kind": "vocabulary",
+      "targetText": "record",
+      "meaning": "ضبط کردن"
+    },
+    {
+      "id": "curated-383",
+      "kind": "vocabulary",
+      "targetText": "red",
+      "meaning": "قرمز"
+    },
+    {
+      "id": "curated-384",
+      "kind": "vocabulary",
+      "targetText": "refuse",
+      "meaning": "رد کردن"
+    },
+    {
+      "id": "curated-385",
+      "kind": "vocabulary",
+      "targetText": "relax",
+      "meaning": "استراحت کردن"
+    },
+    {
+      "id": "curated-386",
+      "kind": "vocabulary",
+      "targetText": "remember",
+      "meaning": "به یاد آوردن"
+    },
+    {
+      "id": "curated-387",
+      "kind": "vocabulary",
+      "targetText": "repeat",
+      "meaning": "تکرار کردن"
+    },
+    {
+      "id": "curated-388",
+      "kind": "vocabulary",
+      "targetText": "report",
+      "meaning": "گزارش"
+    },
+    {
+      "id": "curated-389",
+      "kind": "vocabulary",
+      "targetText": "respect",
+      "meaning": "احترام"
+    },
+    {
+      "id": "curated-390",
+      "kind": "vocabulary",
+      "targetText": "result",
+      "meaning": "نتیجه"
+    },
+    {
+      "id": "curated-391",
+      "kind": "vocabulary",
+      "targetText": "rice",
+      "meaning": "برنج"
+    },
+    {
+      "id": "curated-392",
+      "kind": "vocabulary",
+      "targetText": "rich",
+      "meaning": "ثروتمند"
+    },
+    {
+      "id": "curated-393",
+      "kind": "vocabulary",
+      "targetText": "right",
+      "meaning": "سمت راست"
+    },
+    {
+      "id": "curated-394",
+      "kind": "vocabulary",
+      "targetText": "rise",
+      "meaning": "بالا آمدن"
+    },
+    {
+      "id": "curated-395",
+      "kind": "vocabulary",
+      "targetText": "river",
+      "meaning": "رودخانه"
+    },
+    {
+      "id": "curated-396",
+      "kind": "vocabulary",
+      "targetText": "room",
+      "meaning": "اتاق"
+    },
+    {
+      "id": "curated-397",
+      "kind": "vocabulary",
+      "targetText": "rule",
+      "meaning": "قانون و قاعده"
+    },
+    {
+      "id": "curated-398",
+      "kind": "vocabulary",
+      "targetText": "sad",
+      "meaning": "غمگین"
+    },
+    {
+      "id": "curated-399",
+      "kind": "vocabulary",
+      "targetText": "salt",
+      "meaning": "نمک"
+    },
+    {
+      "id": "curated-400",
+      "kind": "vocabulary",
+      "targetText": "save",
+      "meaning": "ذخیره کردن"
+    },
+    {
+      "id": "curated-401",
+      "kind": "vocabulary",
+      "targetText": "say",
+      "meaning": "گفتن"
+    },
+    {
+      "id": "curated-402",
+      "kind": "vocabulary",
+      "targetText": "science",
+      "meaning": "علم"
+    },
+    {
+      "id": "curated-403",
+      "kind": "vocabulary",
+      "targetText": "search",
+      "meaning": "جست‌وجو کردن"
+    },
+    {
+      "id": "curated-404",
+      "kind": "vocabulary",
+      "targetText": "seat",
+      "meaning": "جای نشستن"
+    },
+    {
+      "id": "curated-405",
+      "kind": "vocabulary",
+      "targetText": "secret",
+      "meaning": "راز"
+    },
+    {
+      "id": "curated-406",
+      "kind": "vocabulary",
+      "targetText": "seem",
+      "meaning": "به نظر رسیدن"
+    },
+    {
+      "id": "curated-407",
+      "kind": "vocabulary",
+      "targetText": "send",
+      "meaning": "فرستادن"
+    },
+    {
+      "id": "curated-408",
+      "kind": "vocabulary",
+      "targetText": "sentence",
+      "meaning": "جمله"
+    },
+    {
+      "id": "curated-409",
+      "kind": "vocabulary",
+      "targetText": "serious",
+      "meaning": "جدی"
+    },
+    {
+      "id": "curated-410",
+      "kind": "vocabulary",
+      "targetText": "serve",
+      "meaning": "خدمت کردن"
+    },
+    {
+      "id": "curated-411",
+      "kind": "vocabulary",
+      "targetText": "sharp",
+      "meaning": "تیز"
+    },
+    {
+      "id": "curated-412",
+      "kind": "vocabulary",
+      "targetText": "shoe",
+      "meaning": "کفش"
+    },
+    {
+      "id": "curated-413",
+      "kind": "vocabulary",
+      "targetText": "short",
+      "meaning": "کوتاه"
+    },
+    {
+      "id": "curated-414",
+      "kind": "vocabulary",
+      "targetText": "show",
+      "meaning": "نشان دادن"
+    },
+    {
+      "id": "curated-415",
+      "kind": "vocabulary",
+      "targetText": "side",
+      "meaning": "طرف"
+    },
+    {
+      "id": "curated-416",
+      "kind": "vocabulary",
+      "targetText": "simple",
+      "meaning": "ساده"
+    },
+    {
+      "id": "curated-417",
+      "kind": "vocabulary",
+      "targetText": "sing",
+      "meaning": "آواز خواندن"
+    },
+    {
+      "id": "curated-418",
+      "kind": "vocabulary",
+      "targetText": "sit",
+      "meaning": "نشستن"
+    },
+    {
+      "id": "curated-419",
+      "kind": "vocabulary",
+      "targetText": "size",
+      "meaning": "اندازه"
+    },
+    {
+      "id": "curated-420",
+      "kind": "vocabulary",
+      "targetText": "skin",
+      "meaning": "پوست"
+    },
+    {
+      "id": "curated-421",
+      "kind": "vocabulary",
+      "targetText": "sleep",
+      "meaning": "خوابیدن"
+    },
+    {
+      "id": "curated-422",
+      "kind": "vocabulary",
+      "targetText": "small",
+      "meaning": "کوچک"
+    },
+    {
+      "id": "curated-423",
+      "kind": "vocabulary",
+      "targetText": "smile",
+      "meaning": "لبخند زدن"
+    },
+    {
+      "id": "curated-424",
+      "kind": "vocabulary",
+      "targetText": "soap",
+      "meaning": "صابون"
+    },
+    {
+      "id": "curated-425",
+      "kind": "vocabulary",
+      "targetText": "soft",
+      "meaning": "نرم"
+    },
+    {
+      "id": "curated-426",
+      "kind": "vocabulary",
+      "targetText": "some",
+      "meaning": "مقداری"
+    },
+    {
+      "id": "curated-427",
+      "kind": "vocabulary",
+      "targetText": "soon",
+      "meaning": "به‌زودی"
+    },
+    {
+      "id": "curated-428",
+      "kind": "vocabulary",
+      "targetText": "sorry",
+      "meaning": "متأسف"
+    },
+    {
+      "id": "curated-429",
+      "kind": "vocabulary",
+      "targetText": "south",
+      "meaning": "جنوب"
+    },
+    {
+      "id": "curated-430",
+      "kind": "vocabulary",
+      "targetText": "speak",
+      "meaning": "صحبت کردن"
+    },
+    {
+      "id": "curated-431",
+      "kind": "vocabulary",
+      "targetText": "spend",
+      "meaning": "خرج کردن"
+    },
+    {
+      "id": "curated-432",
+      "kind": "vocabulary",
+      "targetText": "spring",
+      "meaning": "بهار"
+    },
+    {
+      "id": "curated-433",
+      "kind": "vocabulary",
+      "targetText": "stand",
+      "meaning": "ایستادن"
+    },
+    {
+      "id": "curated-434",
+      "kind": "vocabulary",
+      "targetText": "start",
+      "meaning": "شروع کردن"
+    },
+    {
+      "id": "curated-435",
+      "kind": "vocabulary",
+      "targetText": "stay",
+      "meaning": "ماندن"
+    },
+    {
+      "id": "curated-436",
+      "kind": "vocabulary",
+      "targetText": "still",
+      "meaning": "هنوز"
+    },
+    {
+      "id": "curated-437",
+      "kind": "vocabulary",
+      "targetText": "stop",
+      "meaning": "متوقف کردن"
+    },
+    {
+      "id": "curated-438",
+      "kind": "vocabulary",
+      "targetText": "story",
+      "meaning": "داستان"
+    },
+    {
+      "id": "curated-439",
+      "kind": "vocabulary",
+      "targetText": "strange",
+      "meaning": "عجیب"
+    },
+    {
+      "id": "curated-440",
+      "kind": "vocabulary",
+      "targetText": "strong",
+      "meaning": "قوی"
+    },
+    {
+      "id": "curated-441",
+      "kind": "vocabulary",
+      "targetText": "study",
+      "meaning": "مطالعه کردن"
+    },
+    {
+      "id": "curated-442",
+      "kind": "vocabulary",
+      "targetText": "sudden",
+      "meaning": "ناگهانی"
+    },
+    {
+      "id": "curated-443",
+      "kind": "vocabulary",
+      "targetText": "suggest",
+      "meaning": "پیشنهاد کردن"
+    },
+    {
+      "id": "curated-444",
+      "kind": "vocabulary",
+      "targetText": "sun",
+      "meaning": "خورشید"
+    },
+    {
+      "id": "curated-445",
+      "kind": "vocabulary",
+      "targetText": "sure",
+      "meaning": "مطمئن"
+    },
+    {
+      "id": "curated-446",
+      "kind": "vocabulary",
+      "targetText": "surprise",
+      "meaning": "غافلگیری"
+    },
+    {
+      "id": "curated-447",
+      "kind": "vocabulary",
+      "targetText": "swim",
+      "meaning": "شنا کردن"
+    },
+    {
+      "id": "curated-448",
+      "kind": "vocabulary",
+      "targetText": "take",
+      "meaning": "برداشتن"
+    },
+    {
+      "id": "curated-449",
+      "kind": "vocabulary",
+      "targetText": "tall",
+      "meaning": "قدبلند"
+    },
+    {
+      "id": "curated-450",
+      "kind": "vocabulary",
+      "targetText": "taste",
+      "meaning": "مزه"
+    },
+    {
+      "id": "curated-451",
+      "kind": "vocabulary",
+      "targetText": "team",
+      "meaning": "تیم"
+    },
+    {
+      "id": "curated-452",
+      "kind": "vocabulary",
+      "targetText": "tell",
+      "meaning": "گفتن به کسی"
+    },
+    {
+      "id": "curated-453",
+      "kind": "vocabulary",
+      "targetText": "test",
+      "meaning": "آزمون"
+    },
+    {
+      "id": "curated-454",
+      "kind": "vocabulary",
+      "targetText": "thin",
+      "meaning": "نازک"
+    },
+    {
+      "id": "curated-455",
+      "kind": "vocabulary",
+      "targetText": "thing",
+      "meaning": "چیز"
+    },
+    {
+      "id": "curated-456",
+      "kind": "vocabulary",
+      "targetText": "thirsty",
+      "meaning": "تشنه"
+    },
+    {
+      "id": "curated-457",
+      "kind": "vocabulary",
+      "targetText": "through",
+      "meaning": "از میان"
+    },
+    {
+      "id": "curated-458",
+      "kind": "vocabulary",
+      "targetText": "time",
+      "meaning": "زمان"
+    },
+    {
+      "id": "curated-459",
+      "kind": "vocabulary",
+      "targetText": "today",
+      "meaning": "امروز"
+    },
+    {
+      "id": "curated-460",
+      "kind": "vocabulary",
+      "targetText": "tomorrow",
+      "meaning": "فردا"
+    },
+    {
+      "id": "curated-461",
+      "kind": "vocabulary",
+      "targetText": "tool",
+      "meaning": "ابزار"
+    },
+    {
+      "id": "curated-462",
+      "kind": "vocabulary",
+      "targetText": "top",
+      "meaning": "بالاترین قسمت"
+    },
+    {
+      "id": "curated-463",
+      "kind": "vocabulary",
+      "targetText": "town",
+      "meaning": "شهر کوچک"
+    },
+    {
+      "id": "curated-464",
+      "kind": "vocabulary",
+      "targetText": "train",
+      "meaning": "قطار"
+    },
+    {
+      "id": "curated-465",
+      "kind": "vocabulary",
+      "targetText": "tree",
+      "meaning": "درخت"
+    },
+    {
+      "id": "curated-466",
+      "kind": "vocabulary",
+      "targetText": "trouble",
+      "meaning": "دردسر"
+    },
+    {
+      "id": "curated-467",
+      "kind": "vocabulary",
+      "targetText": "trust",
+      "meaning": "اعتماد کردن"
+    },
+    {
+      "id": "curated-468",
+      "kind": "vocabulary",
+      "targetText": "turn",
+      "meaning": "چرخیدن"
+    },
+    {
+      "id": "curated-469",
+      "kind": "vocabulary",
+      "targetText": "type",
+      "meaning": "نوع"
+    },
+    {
+      "id": "curated-470",
+      "kind": "vocabulary",
+      "targetText": "understand",
+      "meaning": "فهمیدن"
+    },
+    {
+      "id": "curated-471",
+      "kind": "vocabulary",
+      "targetText": "unit",
+      "meaning": "واحد"
+    },
+    {
+      "id": "curated-472",
+      "kind": "vocabulary",
+      "targetText": "until",
+      "meaning": "تا زمانی که"
+    },
+    {
+      "id": "curated-473",
+      "kind": "vocabulary",
+      "targetText": "unusual",
+      "meaning": "غیرمعمول"
+    },
+    {
+      "id": "curated-474",
+      "kind": "vocabulary",
+      "targetText": "useful",
+      "meaning": "مفید"
+    },
+    {
+      "id": "curated-475",
+      "kind": "vocabulary",
+      "targetText": "usual",
+      "meaning": "معمول"
+    },
+    {
+      "id": "curated-476",
+      "kind": "vocabulary",
+      "targetText": "value",
+      "meaning": "ارزش"
+    },
+    {
+      "id": "curated-477",
+      "kind": "vocabulary",
+      "targetText": "very",
+      "meaning": "خیلی"
+    },
+    {
+      "id": "curated-478",
+      "kind": "vocabulary",
+      "targetText": "visit",
+      "meaning": "دیدار کردن"
+    },
+    {
+      "id": "curated-479",
+      "kind": "vocabulary",
+      "targetText": "wait",
+      "meaning": "منتظر ماندن"
+    },
+    {
+      "id": "curated-480",
+      "kind": "vocabulary",
+      "targetText": "walk",
+      "meaning": "راه رفتن"
+    },
+    {
+      "id": "curated-481",
+      "kind": "vocabulary",
+      "targetText": "want",
+      "meaning": "خواستن"
+    },
+    {
+      "id": "curated-482",
+      "kind": "vocabulary",
+      "targetText": "warm",
+      "meaning": "گرم"
+    },
+    {
+      "id": "curated-483",
+      "kind": "vocabulary",
+      "targetText": "watch",
+      "meaning": "تماشا کردن"
+    },
+    {
+      "id": "curated-484",
+      "kind": "vocabulary",
+      "targetText": "way",
+      "meaning": "راه"
+    },
+    {
+      "id": "curated-485",
+      "kind": "vocabulary",
+      "targetText": "wear",
+      "meaning": "پوشیدن"
+    },
+    {
+      "id": "curated-486",
+      "kind": "vocabulary",
+      "targetText": "week",
+      "meaning": "هفته"
+    },
+    {
+      "id": "curated-487",
+      "kind": "vocabulary",
+      "targetText": "welcome",
+      "meaning": "خوش آمدید"
+    },
+    {
+      "id": "curated-488",
+      "kind": "vocabulary",
+      "targetText": "west",
+      "meaning": "غرب"
+    },
+    {
+      "id": "curated-489",
+      "kind": "vocabulary",
+      "targetText": "wheel",
+      "meaning": "چرخ"
+    },
+    {
+      "id": "curated-490",
+      "kind": "vocabulary",
+      "targetText": "white",
+      "meaning": "سفید"
+    },
+    {
+      "id": "curated-491",
+      "kind": "vocabulary",
+      "targetText": "whole",
+      "meaning": "تمام و کامل"
+    },
+    {
+      "id": "curated-492",
+      "kind": "vocabulary",
+      "targetText": "wife",
+      "meaning": "همسر زن"
+    },
+    {
+      "id": "curated-493",
+      "kind": "vocabulary",
+      "targetText": "win",
+      "meaning": "برنده شدن"
+    },
+    {
+      "id": "curated-494",
+      "kind": "vocabulary",
+      "targetText": "window",
+      "meaning": "پنجره"
+    },
+    {
+      "id": "curated-495",
+      "kind": "vocabulary",
+      "targetText": "wish",
+      "meaning": "آرزو"
+    },
+    {
+      "id": "curated-496",
+      "kind": "vocabulary",
+      "targetText": "woman",
+      "meaning": "زن"
+    },
+    {
+      "id": "curated-497",
+      "kind": "vocabulary",
+      "targetText": "wood",
+      "meaning": "چوب"
+    },
+    {
+      "id": "curated-498",
+      "kind": "vocabulary",
+      "targetText": "work",
+      "meaning": "کار کردن"
+    },
+    {
+      "id": "curated-499",
+      "kind": "vocabulary",
+      "targetText": "worry",
+      "meaning": "نگران بودن"
+    },
+    {
+      "id": "curated-500",
+      "kind": "vocabulary",
+      "targetText": "write",
+      "meaning": "نوشتن"
+    },
+    {
+      "id": "curated-501",
+      "kind": "vocabulary",
+      "targetText": "year",
+      "meaning": "سال"
+    },
+    {
+      "id": "curated-502",
+      "kind": "vocabulary",
+      "targetText": "yesterday",
+      "meaning": "دیروز"
+    },
+    {
+      "id": "curated-503",
+      "kind": "vocabulary",
+      "targetText": "young",
+      "meaning": "جوان"
+    },
+    {
+      "id": "curated-504",
+      "kind": "vocabulary",
+      "targetText": "zone",
+      "meaning": "منطقه"
+    }
+  ]
+}

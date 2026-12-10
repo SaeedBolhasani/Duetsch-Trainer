@@ -9,3 +9,5 @@ artifacts
 *.pem
 TestResults
 .vs
+
+.private/

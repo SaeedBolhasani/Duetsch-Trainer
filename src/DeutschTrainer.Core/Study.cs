@@ -42,14 +42,26 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
     }
     public async Task<Learner> GetLearner(long id, string zone, int reminder, CancellationToken ct)
     {
+        if (db.LearnerScope != null && db.LearnerScope != id) throw new InvalidOperationException("Learner scope mismatch.");
         var u = await db.Learners.FindAsync([id], ct);
-        if (u != null) return u;
-        u = new Learner { Id = id, TimeZone = zone, ReminderMinute = reminder };
+        if (u != null)
+        {
+            if (u.CourseId != db.CourseScope) throw new InvalidOperationException("Learning language is fixed for this ID.");
+            return u;
+        }
+        u = new Learner { Id = id, CourseId = db.CourseScope, TimeZone = zone, ReminderMinute = reminder };
         db.Learners.Add(u); await db.SaveChangesAsync(ct); return u;
     }
     public async Task<Card?> Next(Learner u, int sentenceLimit, int wordLimit, CancellationToken ct)
     {
-        if (u.ActiveCardId != null) return await db.Cards.FindAsync([u.ActiveCardId], ct);
+        if (u.CourseId != db.CourseScope || (db.LearnerScope != null && db.LearnerScope != u.Id))
+            throw new InvalidOperationException("Learner scope mismatch.");
+        if (u.ActiveCardId != null)
+        {
+            var active = await db.Cards.SingleOrDefaultAsync(c => c.Id == u.ActiveCardId, ct);
+            if (active != null) return active;
+            Clear(u); await db.SaveChangesAsync(ct);
+        }
         var now = Now;
         var today = CalendarDate(u, now);
         var tomorrow = StartOfDayUtc(u, today.AddDays(1));
@@ -97,6 +109,8 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
     {
         if (u.PromptToken != token || u.ActiveCardId == null || !u.Revealed || await db.Reviews.AnyAsync(r => r.Id == token, ct)) return null;
         if (!Enum.IsDefined(rating)) throw new ArgumentOutOfRangeException(nameof(rating));
+        if (u.CourseId != db.CourseScope || (db.LearnerScope != null && db.LearnerScope != u.Id) ||
+            !await db.Cards.AnyAsync(c => c.Id == u.ActiveCardId, ct)) return null;
         var cardId = u.ActiveCardId;
         var p = await db.Progress.FindAsync([u.Id, cardId], ct);
         var pending = await db.RetryCards.Where(r => r.LearnerId == u.Id).ToListAsync(ct);

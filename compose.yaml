@@ -6,8 +6,10 @@ services:
     environment:
       TRAINER_DB: /data/trainer.db
       TRAINER_LESSONS: /app/lessons
+      TRAINER_LEARNERS_FILE: /run/trainer-private/learners.json
     volumes:
       - trainer-data:/data
+      - ./.private:/run/trainer-private:ro
     init: true
     security_opt:
       - no-new-privileges:true

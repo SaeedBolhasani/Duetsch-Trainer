@@ -5,7 +5,7 @@ using Telegram.Bot.Types;
 
 namespace DeutschTrainer.Bot;
 
-public sealed class TelegramAudio(TelegramBotClient bot) : IAudioTransport
+public sealed class TelegramAudio(TelegramBotClient bot, string language = "German") : IAudioTransport
 {
     public async Task<string?> TrySendCached(long chat, string fileId, bool slow, CancellationToken ct)
     {
@@ -16,7 +16,7 @@ public sealed class TelegramAudio(TelegramBotClient bot) : IAudioTransport
     public async Task<string> Upload(long chat, byte[] bytes, bool slow, CancellationToken ct)
     {
         using var stream = new MemoryStream(bytes);
-        return (await bot.SendAudio(chat, InputFile.FromStream(stream, "german.mp3"), performer: "Deutsch Trainer", title: Title(slow), cancellationToken: ct)).Audio!.FileId;
+        return (await bot.SendAudio(chat, InputFile.FromStream(stream, "reference.mp3"), performer: "Deutsch Trainer", title: Title(slow), cancellationToken: ct)).Audio!.FileId;
     }
-    private static string Title(bool slow) => slow ? "German · slow" : "German · normal";
+    private string Title(bool slow) => $"{language} · {(slow ? "slow" : "normal")}";
 }

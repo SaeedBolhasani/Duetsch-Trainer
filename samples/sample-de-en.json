@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "lessonId": "my-lesson-001",
+  "title": "My original lesson",
+  "cards": [
+    {
+      "id": "word-001",
+      "kind": "vocabulary",
+      "meaning": "opportunity",
+      "tip": "A feminine noun.",
+      "examples": [
+        "Das ist eine gute Gelegenheit."
+      ],
+      "targetText": "die Gelegenheit"
+    }
+  ],
+  "courseId": "de-en"
+}

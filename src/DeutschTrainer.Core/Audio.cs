@@ -73,12 +73,13 @@ public sealed class AudioService(TrainerDb db, ISpeech speech, IAudioTransport t
 }
 public sealed class AzureSpeech(HttpClient http, string region, string key, string voice) : ISpeech
 {
-    public string CacheIdentity => $"azure:de-DE:{voice}:mp3-24khz-96k:v1:0%/-25%";
+    public string CacheIdentity => $"azure:{Locale(voice)}:{voice}:mp3-24khz-96k:v1:0%/-25%";
+    private static string Locale(string voice) => string.Join("-", voice.Split('-').Take(2));
     public static string Ssml(string text, bool slow, string voice)
     {
         XNamespace ns = "http://www.w3.org/2001/10/synthesis";
         return new XElement(ns + "speak", new XAttribute("version", "1.0"),
-            new XAttribute(XNamespace.Xml + "lang", "de-DE"),
+            new XAttribute(XNamespace.Xml + "lang", Locale(voice)),
             new XElement(ns + "voice", new XAttribute("name", voice),
                 new XElement(ns + "prosody", new XAttribute("rate", slow ? "-25%" : "0%"), text)))
             .ToString(SaveOptions.DisableFormatting);

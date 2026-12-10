@@ -10,6 +10,8 @@ public sealed class Card
 {
     public string Id { get; set; } = "";
     public string LessonId { get; set; } = "";
+    public string CourseId { get; set; } = "de-en";
+    public long OwnerId { get; set; }
     public CardKind Kind { get; set; }
     public int Order { get; set; }
     public string German { get; set; } = "";
@@ -21,6 +23,8 @@ public sealed class Card
 public sealed class Learner
 {
     public long Id { get; set; }
+    public string CourseId { get; set; } = "de-en";
+    public bool Onboarded { get; set; }
     public string TimeZone { get; set; } = "Asia/Tehran";
     public int? ReminderMinute { get; set; } = 18 * 60;
     public string? LastReminderDate { get; set; }
@@ -91,6 +95,15 @@ public sealed class AudioPreference
 }
 public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(options)
 {
+    // A context is scoped to one update/learner. Never reuse it across learners.
+    public string CourseScope { get; private set; } = "de-en";
+    public long? LearnerScope { get; private set; }
+    public void SetScope(string course, long? learner)
+    {
+        if (ChangeTracker.Entries().Any()) throw new InvalidOperationException("Set scope before reading entities.");
+        if (course is not ("de-en" or "en-fa")) throw new InvalidOperationException("Unsupported course.");
+        CourseScope = course; LearnerScope = learner;
+    }
     public DbSet<Card> Cards => Set<Card>();
     public DbSet<Learner> Learners => Set<Learner>();
     public DbSet<Progress> Progress => Set<Progress>();
@@ -116,6 +129,11 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
             "CREATE TABLE IF NOT EXISTS RetryCards (LearnerId INTEGER NOT NULL, CardId TEXT NOT NULL, Remaining INTEGER NOT NULL, QueueOrder INTEGER NOT NULL, Mode INTEGER NOT NULL, PRIMARY KEY (LearnerId, CardId), FOREIGN KEY (LearnerId, CardId) REFERENCES Progress (LearnerId, CardId) ON DELETE CASCADE);", ct);
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<Card>().HasQueryFilter(c => c.CourseId == CourseScope &&
+            (c.OwnerId == 0 || (LearnerScope != null && c.OwnerId == LearnerScope)));
+        b.Entity<Progress>().HasQueryFilter(p => (LearnerScope == null || p.LearnerId == LearnerScope) && Cards.Any(c => c.Id == p.CardId));
+        b.Entity<ReviewLog>().HasQueryFilter(p => (LearnerScope == null || p.LearnerId == LearnerScope) && Cards.Any(c => c.Id == p.CardId));
+        b.Entity<RetryCard>().HasQueryFilter(p => (LearnerScope == null || p.LearnerId == LearnerScope) && Cards.Any(c => c.Id == p.CardId));
         b.Entity<Learner>().Property(x => x.Id).ValueGeneratedNever();
         b.Entity<AudioPreference>().HasKey(x => x.LearnerId);
         b.Entity<AudioPreference>().Property(x => x.LearnerId).ValueGeneratedNever();

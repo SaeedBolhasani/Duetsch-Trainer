@@ -18,6 +18,10 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
         {
             var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
             await db.Database.EnsureCreatedAsync(ct);
+            await db.UpgradeCourses(ct);
+            foreach (var existing in await db.Learners.AsNoTracking().ToListAsync(ct))
+                if (config.Allowed.Contains(existing.Id) && existing.CourseId != config.Profile(existing.Id).CourseId)
+                    throw new InvalidOperationException("Configured language conflicts with a saved learner assignment. Restore the original course.");
             // Additive schema upgrade for existing v0.1 databases created with EnsureCreated.
             await db.Database.ExecuteSqlRawAsync(
                 "CREATE TABLE IF NOT EXISTS PromptMessages (LearnerId INTEGER NOT NULL PRIMARY KEY, MessageId INTEGER NOT NULL, HasAudio INTEGER NOT NULL, Slow INTEGER NOT NULL);", ct);
@@ -29,6 +33,20 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
             if (!await db.Cards.AnyAsync(ct) && Directory.Exists(config.LessonDirectory))
                 foreach (var file in Directory.EnumerateFiles(config.LessonDirectory, "*.json").Order())
                 { await using var stream = File.OpenRead(file); await Lessons.ImportAsync(db, stream, ct); }
+        }
+        // A separate context prevents cached tracked entities bypassing course filters.
+        await using (var seedScope = scopes.CreateAsyncScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<TrainerDb>();
+            db.SetScope("en-fa", null);
+            string seed = Path.Combine(config.LessonDirectory, "en-fa", "curated-504.json");
+            if (!File.Exists(seed) && config.Learners.Values.Any(p => p.CourseId == "en-fa"))
+                throw new FileNotFoundException("English/Persian course seed is missing.");
+            if (File.Exists(seed))
+            {
+                await using var stream = File.OpenRead(seed);
+                await Lessons.ImportAsync(db, stream, ct);
+            }
         }
         string botId;
         while (true)
@@ -53,7 +71,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
                 new("mode", "Choose learning type"), new("stop", "Pause current review"),
                 new("menu", "Open the main menu"), new("reminder", "Set daily reminder"),
                 new("timezone", "Set your time zone"), new("import", "Import lesson JSON"),
-                new("export", "Export progress"), new("help", "Help and commands"),
+                new("sample", "Download lesson JSON sample"), new("export", "Export progress"), new("help", "Help and commands"),
                 new("whoami", "Show your Telegram ID"), new("stats", "Progress (alias)")
             }, cancellationToken: ct);
             await bot.SetChatMenuButton(menuButton: new MenuButtonCommands(), cancellationToken: ct);
@@ -76,7 +94,10 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
                     {
                         await using var scope = scopes.CreateAsyncScope();
                         var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
-                        var handler = new BotHandler(bot, config, db, new Study(db, clock), new AudioService(db, speech, new TelegramAudio(bot), botId, message => log.LogInformation("Audio: {Status}", message)));
+                        long? learnerId = update.CallbackQuery?.From.Id ?? update.Message?.From?.Id;
+                        if (learnerId is long uid && config.Allowed.Contains(uid)) db.SetScope(config.Profile(uid).CourseId, uid);
+                        var learnerSpeech = learnerId is long lid ? config.SpeechFor(lid) : speech;
+                        var handler = new BotHandler(bot, config, db, new Study(db, clock), new AudioService(db, learnerSpeech, new TelegramAudio(bot, learnerId is long audioId && config.Profile(audioId).CourseId == "en-fa" ? "English" : "German"), botId, message => log.LogInformation("Audio: {Status}", message)));
                         await handler.Handle(update, ct);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -95,29 +116,41 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
     }
     private async Task SendStartupMenus(CancellationToken ct)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
-        var ids = await db.Learners.AsNoTracking().Select(u => u.Id).ToListAsync(ct);
-        foreach (long id in ids.Where(config.Allowed.Contains))
+        foreach (long id in config.Allowed)
         {
-            try { await BotHandler.SendMenu(bot, id, ct); }
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
+                db.SetScope(config.Profile(id).CourseId, id);
+                var u = await new Study(db, clock).GetLearner(id, config.Zone, config.Reminder, ct);
+                if (!u.Onboarded) await Onboarding.Send(bot, config, db, u, ct);
+                else await BotHandler.SendMenu(bot, id, ct, profile: config.Profile(id));
+                if (config.Profile(id).CourseId == "en-fa")
+                    await bot.SetMyCommands(Ui.PersianCommands, scope: new BotCommandScopeChat { ChatId = id }, cancellationToken: ct);
+            }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception e) { log.LogWarning("Startup keyboard removal failed ({Type}); /start can remove it.", e.GetType().Name); }
+            catch (Exception e) { log.LogWarning("Startup onboarding unavailable ({Type}); learner can use /start.", e.GetType().Name); }
         }
     }
 
     private async Task SendReminders(CancellationToken ct)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
-        var study = new Study(db, clock); var now = study.Now;
-        foreach (var u in await db.Learners.ToListAsync(ct))
+        foreach (long id in config.Allowed)
         {
-            if (!config.Allowed.Contains(u.Id) || !Study.ReminderDue(u, now)) continue;
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
+            db.SetScope(config.Profile(id).CourseId, id);
+            var study = new Study(db, clock); var now = study.Now;
+            var u = await db.Learners.FindAsync([id], ct);
+            if (u == null || !u.Onboarded || !Study.ReminderDue(u, now)) continue;
             try
             {
                 var stats = await study.Stats(u, ct);
-                await bot.SendMessage(u.Id, $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due · {stats.PendingRetries} cards to retry. Use /review to practice.", cancellationToken: ct);
+                string text = u.CourseId == "en-fa"
+                    ? $"زمان تمرین انگلیسی!\n{stats.Due} کارت برای مرور و {stats.PendingRetries} کارت برای تکرار. /review"
+                    : $"🇩🇪 Zeit für Deutsch!\n{stats.Due} reviews due · {stats.PendingRetries} cards to retry. Use /review to practice.";
+                await bot.SendMessage(u.Id, text, cancellationToken: ct);
                 u.LastReminderDate = Study.LocalDate(u, now); await db.SaveChangesAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

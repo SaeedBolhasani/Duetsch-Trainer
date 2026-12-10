@@ -12,13 +12,18 @@ namespace DeutschTrainer.Bot;
 
 public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db, Study study, AudioService audio)
 {
+    private bool Persian => db.CourseScope == "en-fa";
+    private string L(string text) => Ui.Text(text, Persian);
+    private InlineKeyboardMarkup? K(InlineKeyboardMarkup? keys) => Ui.Keys(keys, Persian);
     private static InlineKeyboardButton Button(string title, string action, string token) => InlineKeyboardButton.WithCallbackData(title, $"{action}:{token}");
     private static InlineKeyboardMarkup ReviewButton() =>
         new(new[] { new[] { InlineKeyboardButton.WithCallbackData("▶ Review", "review") } });
     // Remove the legacy reply keyboard explicitly; the native slash menu stays available.
-    internal static Task<Message> SendMenu(TelegramBotClient bot, long id, CancellationToken ct, bool help = false) =>
-        bot.SendMessage(id, help
-            ? "🇩🇪 Deutsch Trainer\n/review — start or resume\n/progress — learning progress\n/mode — learning type\n/settings — preferences and audio speed\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
+    internal static Task<Message> SendMenu(TelegramBotClient bot, long id, CancellationToken ct, bool help = false, LearnerProfile? profile = null) =>
+        bot.SendMessage(id, profile?.CourseId == "en-fa"
+            ? "🇬🇧 آموزش انگلیسی\n/review — تمرین\n/progress — پیشرفت\n/settings — تنظیمات\n/mode — روش یادگیری\n/sample — نمونه برای ChatGPT\n/import — افزودن درس\n/export — دریافت پیشرفت\n/stop — توقف\n/reminder HH:mm|off — یادآور\n/timezone Asia/Tehran — منطقهٔ زمانی\n/whoami — شناسه"
+            : help
+            ? "🇩🇪 Deutsch Trainer\n/review — start or resume\n/progress — learning progress\n/mode — learning type\n/settings — preferences and audio speed\n/sample — download lesson template\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
             : "🇩🇪 Deutsch Trainer · Use /review, /progress or /settings.",
             replyMarkup: new ReplyKeyboardRemove(), cancellationToken: ct);
     private static InlineKeyboardMarkup DashboardKeys(int days) => new(new[]
@@ -44,9 +49,13 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         new[] { InlineKeyboardButton.WithCallbackData("‹ Back", "back:menu") }
     });
     private Task<Message> Text(long id, string text, CancellationToken ct, InlineKeyboardMarkup? keys = null) =>
-        bot.SendMessage(id, text, replyMarkup: keys, cancellationToken: ct);
+        bot.SendMessage(id, L(text), replyMarkup: K(keys), cancellationToken: ct);
     public async Task Handle(Update update, CancellationToken ct)
     {
+        long? sender = update.CallbackQuery?.From.Id ?? update.Message?.From?.Id;
+        if (sender is long scopeId && cfg.Allowed.Contains(scopeId) &&
+            (db.LearnerScope != scopeId || db.CourseScope != cfg.Profile(scopeId).CourseId))
+            db.SetScope(cfg.Profile(scopeId).CourseId, scopeId);
         if (update.CallbackQuery is { } q)
         {
             if (!cfg.Allowed.Contains(q.From.Id) || q.Message?.Chat.Type != ChatType.Private) { await bot.AnswerCallbackQuery(q.Id, "Private bot.", cancellationToken: ct); return; }
@@ -70,7 +79,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             if (q.Data is "back" or "back:menu" or "menu" or "home")
             {
                 await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
-                await SendMenu(bot, u.Id, ct);
+                await SendMenu(bot, u.Id, ct, profile: cfg.Profile(u.Id));
                 if (q.Message != null) await Retire(u.Id, q.Message.Id, ct);
                 return;
             }
@@ -104,15 +113,15 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             }
             var parts = q.Data?.Split(':') ?? [];
             if (parts.Length != 2 || parts[1] != u.PromptToken || u.ActiveCardId == null)
-            { await bot.AnswerCallbackQuery(q.Id, "This card is no longer active. Use /review.", cancellationToken: ct); return; }
+            { await bot.AnswerCallbackQuery(q.Id, L("This card is no longer active. Use /review."), cancellationToken: ct); return; }
             var prompt = await db.PromptMessages.FindAsync([u.Id], ct);
             if (prompt != null && q.Message!.Id != prompt.MessageId)
-            { await bot.AnswerCallbackQuery(q.Id, "This card is no longer active. Use /review.", cancellationToken: ct); return; }
+            { await bot.AnswerCallbackQuery(q.Id, L("This card is no longer active. Use /review."), cancellationToken: ct); return; }
             // Recover the currently clicked card when upgrading from v0.1.
             if (prompt == null)
                 await SavePrompt(u.Id, q.Message!.Id, q.Message.Audio != null, false, ct);
             await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
-            var c = await db.Cards.FindAsync([u.ActiveCardId], ct); if (c == null) return;
+            var c = await db.Cards.SingleOrDefaultAsync(c => c.Id == u.ActiveCardId, ct); if (c == null) return;
             switch (parts[0])
             {
                 case "reveal": await Reveal(u, c, ct); break;
@@ -143,12 +152,17 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         if (m.Text?.Trim() == "/whoami")
         {
             if (cfg.Allowed.Contains(id))
-                await bot.SendMessage(id, $"Your Telegram user ID: {id}", replyMarkup: new ReplyKeyboardRemove(), cancellationToken: ct);
-            else await Text(id, $"Your Telegram user ID: {id}", ct);
+                await bot.SendMessage(id, (cfg.Profile(id).CourseId == "en-fa" ? $"شناسهٔ تلگرام تو: {id}" : $"Your Telegram user ID: {id}"), replyMarkup: new ReplyKeyboardRemove(), cancellationToken: ct);
+            else await Text(id, (cfg.Profile(id).CourseId == "en-fa" ? $"شناسهٔ تلگرام تو: {id}" : $"Your Telegram user ID: {id}"), ct);
             return;
         }
         if (!cfg.Allowed.Contains(id)) { await Text(id, "Private bot. Use /whoami to find your ID.", ct); return; }
         var user = await study.GetLearner(id, cfg.Zone, cfg.Reminder, ct);
+        if (!user.Onboarded)
+        {
+            await Onboarding.Send(bot, cfg, db, user, ct);
+            if (m.Text?.Split('@')[0].Trim() == "/start") return;
+        }
         if (m.Document is { } doc)
         {
             if (doc.FileName?.EndsWith(".json", StringComparison.OrdinalIgnoreCase) != true || doc.FileSize is null or > 2_000_000)
@@ -163,12 +177,12 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 int count = await Lessons.ImportAsync(db, stream, ct);
                 await Text(id, $"Imported {count} cards. Existing progress preserved. /review", ct);
             }
-            catch (Exception e) when (e is JsonException or InvalidDataException) { await Text(id, "Invalid lesson: " + e.Message[..Math.Min(500, e.Message.Length)], ct); }
+            catch (Exception e) when (e is JsonException or InvalidDataException) { await Text(id, Persian ? "فایل معتبر نیست یا با دورهٔ تو مطابقت ندارد. نمونهٔ درست: /sample" : "Invalid lesson: " + e.Message[..Math.Min(500, e.Message.Length)], ct); }
             return;
         }
         if (m.Voice != null && user.ActiveCardId != null && user.ActiveMode == Exercise.Speaking)
         {
-            var c = await db.Cards.FindAsync([user.ActiveCardId], ct);
+            var c = await db.Cards.SingleOrDefaultAsync(c => c.Id == user.ActiveCardId, ct);
             if (c != null) await Reveal(user, c, ct);
             return;
         }
@@ -189,10 +203,10 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         {
             case "/start": case "/help":
             case "/menu":
-                await SendMenu(bot, id, ct, help: true); break;
+                await SendMenu(bot, id, ct, help: true, profile: cfg.Profile(id)); break;
             // An explicit /review always brings the active card into view, even after a restart.
             case "/review": await Next(user, ct, fresh: true); break;
-            case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, "⏸ Paused. /review to resume.", ReviewButton(), ct); break;
+            case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, L("⏸ Paused. /review to resume."), ReviewButton(), ct); break;
             case "/mode":
                 if (arg.Length != 0 && !await SetMode(user, arg, ct))
                     { await Text(id, "Choose mixed, reading, listening or speaking.", ct); break; }
@@ -211,18 +225,19 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 try { _ = TimeZoneInfo.FindSystemTimeZoneById(arg); user.TimeZone = arg; await db.SaveChangesAsync(ct); await Text(id, $"Time zone: {arg}", ct); }
                 catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException) { await Text(id, "Use an IANA time zone, e.g. Europe/Berlin or Asia/Tehran.", ct); }
                 break;
+            case "/sample": await Onboarding.SendSample(bot, id, user.CourseId, ct); break;
             case "/import": await Text(id, "Attach a version 1 lesson JSON file. See lessons/day-01.json in the project.", ct); break;
             case "/export":
                 var progress = await db.Progress.AsNoTracking().Where(p => p.LearnerId == id).ToListAsync(ct);
                 var reviews = await db.Reviews.AsNoTracking().Where(r => r.LearnerId == id).OrderBy(r => r.ReviewedUtc).ToListAsync(ct);
                 var cards = await db.Cards.AsNoTracking().Where(c => db.Progress.Any(p => p.LearnerId == id && p.CardId == c.Id)).ToListAsync(ct);
                 var retries = await db.RetryCards.AsNoTracking().Where(r => r.LearnerId == id).OrderBy(r => r.QueueOrder).ToListAsync(ct);
-                using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, slowAudio = await study.SlowAudio(user, ct), progress, reviews, cards, retries }, Lessons.Json)))
-                    await bot.SendDocument(id, InputFile.FromStream(stream, "deutsch-progress.json"), cancellationToken: ct);
+                using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 2, courseId = user.CourseId, scheduler = "FSRS-6", exportedUtc = study.Now, user.TimeZone, slowAudio = await study.SlowAudio(user, ct), progress, reviews, cards, retries }, Lessons.Json)))
+                    await bot.SendDocument(id, InputFile.FromStream(stream, user.CourseId == "en-fa" ? "english-progress.json" : "deutsch-progress.json"), cancellationToken: ct);
                 break;
             default:
                 if (!raw.StartsWith('/'))
-                    await SendMenu(bot, id, ct);
+                    await SendMenu(bot, id, ct, profile: cfg.Profile(id));
                 else await Text(id, "Use /help or /review. In speaking mode you can send a voice message before revealing.", ct);
                 break;
         }
@@ -253,13 +268,14 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
 
     private async Task ShowPanel(long id, string text, InlineKeyboardMarkup keys, CancellationToken ct, Message? previous)
     {
+        text = L(text); keys = K(keys)!;
         if (previous?.Text != null)
         {
             try { await bot.EditMessageText(id, previous.Id, text, replyMarkup: keys, cancellationToken: ct); return; }
             catch (ApiRequestException e) when (NotModified(e)) { return; }
             catch (ApiRequestException e) when (e.ErrorCode == 400) { }
         }
-        var sent = await Text(id, text, ct, keys);
+        var sent = await bot.SendMessage(id, text, replyMarkup: keys, cancellationToken: ct);
         if (previous != null && previous.Id != sent.Id) await Retire(id, previous.Id, ct);
     }
 
@@ -267,6 +283,13 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     {
         var data = await ProgressDashboard.Load(db, study, user, days, ct);
         var caption = DashboardRenderer.Summary(data);
+        if (Persian)
+        {
+            var s = data.Summary;
+            caption = $"📊 پیشرفت — {days} روز\nروزهای پیوسته: {s.Streak}\nمرور امروز: {s.TodayReviews}؛ تازه: {s.TodayNew}\nآموخته‌شده: {s.Learned}/{s.Cards}\nآمادهٔ مرور: {s.Due}؛ تکرار: {s.PendingRetries}\nواژگان: {data.Vocabulary.Introduced}/{data.Vocabulary.Total}\nجمله‌ها: {data.Sentences.Introduced}/{data.Sentences.Total}\nدر این دوره: {data.Ratings.Total} مرور\nیادم نبود: {data.Ratings.Again}؛ سخت: {data.Ratings.Hard}\nیادم بود: {data.Ratings.Good}؛ آسان: {data.Ratings.Easy}\nخواندن: {data.Reading}؛ شنیدن: {data.Listening}؛ گفتن: {data.Speaking}\nنمره‌ها ارزیابی خودت هستند؛ سنجش خودکار تسلط نیست.";
+            await ShowPanel(user.Id, caption, DashboardKeys(days), ct, previous);
+            return;
+        }
         var keys = DashboardKeys(days);
         byte[]? png = null;
         try { png = await DashboardRenderer.Render(data, ct); }
@@ -308,7 +331,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         var c = await study.Next(u, cfg.Sentences, cfg.Words, ct);
         if (c == null)
         {
-            await PresentText(u.Id, "✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due.", ReviewButton(), ct, fresh);
+            await PresentText(u.Id, L("✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due."), ReviewButton(), ct, fresh);
             return;
         }
         await Present(u, c, await study.SlowAudio(u, ct), ct, fresh: fresh);
@@ -321,29 +344,29 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         await Present(u, c, await study.SlowAudio(u, ct), ct);
     }
 
-    private static string Answer(Card c)
+    private string Answer(Card c)
     {
-        var text = $"🇩🇪 {c.German}\n🇬🇧 {c.Meaning}";
-        if (!string.IsNullOrWhiteSpace(c.Tip)) text += "\n\n💡 Grammar\n" + c.Tip;
-        if (!string.IsNullOrWhiteSpace(c.Pattern)) text += "\n\n🧩 Pattern\n" + c.Pattern;
-        if (!string.IsNullOrWhiteSpace(c.Examples)) text += "\n\n📝 Examples\n" + c.Examples;
-        return text + "\n\nHow well did you recall it?";
+        var text = Persian ? $"🇬🇧 {c.German}\n🇮🇷 {c.Meaning}" : $"🇩🇪 {c.German}\n🇬🇧 {c.Meaning}";
+        if (!string.IsNullOrWhiteSpace(c.Tip)) text += L("\n\n💡 Grammar\n") + c.Tip;
+        if (!string.IsNullOrWhiteSpace(c.Pattern)) text += L("\n\n🧩 Pattern\n") + c.Pattern;
+        if (!string.IsNullOrWhiteSpace(c.Examples)) text += L("\n\n📝 Examples\n") + c.Examples;
+        return text + L("\n\nHow well did you recall it?");
     }
 
-    private static string Caption(string text)
+    private string Caption(string text)
     {
         // Telegram audio captions allow 1024 characters. Keep a margin for Unicode.
         if (text.Length <= 1000) return text;
         int end = 970;
         if (char.IsHighSurrogate(text[end - 1])) end--;
-        return text[..end] + "…\n\nTap Full notes to read more.";
+        return text[..end] + L("…\n\nTap Full notes to read more.");
     }
 
     private async Task Present(Learner u, Card c, bool slow, CancellationToken ct, bool fullNotes = false, bool fresh = false)
     {
         var token = u.PromptToken!;
         bool retry = await db.RetryCards.AnyAsync(r => r.LearnerId == u.Id && r.CardId == c.Id, ct);
-        string prefix = retry ? "🔁 Retry · Recall it again\n\n" : "";
+        string prefix = retry ? L("🔁 Retry · Recall it again\n\n") : "";
         string text;
         var rows = new List<InlineKeyboardButton[]>();
         if (u.Revealed)
@@ -360,14 +383,14 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         {
             text = prefix + (u.ActiveMode switch
             {
-                Exercise.Listening => "🎧 Listening recall\n\nListen and recall the meaning before revealing.",
-                Exercise.Speaking => "🗣 Speaking recall\n\nSay this in German, or record a voice message.\n\n" + c.Meaning,
-                _ => "📖 Reading recall\n\n" + c.German + "\n\nRead aloud and recall the meaning."
+                Exercise.Listening => L("🎧 Listening recall\n\nListen and recall the meaning before revealing."),
+                Exercise.Speaking => L("🗣 Speaking recall\n\nSay this in German, or record a voice message.\n\n") + c.Meaning,
+                _ => L("📖 Reading recall\n\n") + c.German + L("\n\nRead aloud and recall the meaning.")
             });
             rows.Add([Button("Reveal answer", "reveal", token)]);
         }
         rows.Add([InlineKeyboardButton.WithCallbackData("‹ Back", "back:menu")]);
-        var keys = new InlineKeyboardMarkup(rows);
+        var keys = K(new InlineKeyboardMarkup(rows))!;
         if (fullNotes || (!u.Revealed && u.ActiveMode == Exercise.Speaking))
         {
             await PresentText(u.Id, text, keys, ct, fresh);
@@ -383,7 +406,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         {
             // Preserve the prompt and its no-spoiler behavior when TTS is down.
             rows.Insert(0, [Button("🔊 Retry audio", "audio_retry", token)]);
-            await PresentText(u.Id, text + "\n\n⚠ Audio unavailable. Tap Retry audio.", new InlineKeyboardMarkup(rows), ct, fresh);
+            await PresentText(u.Id, text + L("\n\n⚠ Audio unavailable. Tap Retry audio."), new InlineKeyboardMarkup(rows), ct, fresh);
         }
     }
 
@@ -434,6 +457,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
 
     private async Task PresentText(long id, string text, InlineKeyboardMarkup? keys, CancellationToken ct, bool fresh = false)
     {
+        keys = K(keys);
         var previous = await db.PromptMessages.FindAsync([id], ct);
         if (!fresh && previous is { HasAudio: false, MessageId: > 0 })
         {
@@ -446,7 +470,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             catch (ApiRequestException e) when (CannotEdit(e)) { }
         }
         int? oldId = previous?.MessageId;
-        var message = await Text(id, text, ct, keys);
+        var message = await bot.SendMessage(id, text, replyMarkup: K(keys), cancellationToken: ct);
         await SavePrompt(id, message.Id, false, false, ct);
         if (oldId is > 0 && oldId != message.Id) await Retire(id, oldId.Value, ct);
     }
@@ -456,7 +480,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         var previous = await db.PromptMessages.FindAsync([id], ct);
         int? oldId = previous?.MessageId;
         bool canEdit = !fresh && previous is { HasAudio: true, MessageId: > 0 };
-        string title = slow ? "German · slow" : "German · normal";
+        string title = Persian ? (slow ? "انگلیسی · آهسته" : "انگلیسی · عادی") : (slow ? "German · slow" : "German · normal");
 
         async Task<string> Deliver(Func<InputFile> makeFile, string? cachedId, CancellationToken token)
         {
@@ -502,7 +526,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
                 {
                     var attempt = new MemoryStream(bytes);
                     streams.Add(attempt);
-                    return InputFile.FromStream(attempt, "german.mp3");
+                    return InputFile.FromStream(attempt, "reference.mp3");
                 }, null, token);
             }
             finally { foreach (var attempt in streams) attempt.Dispose(); }

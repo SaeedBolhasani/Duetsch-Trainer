@@ -12,6 +12,9 @@ chmod 600 .env
 if ! grep -Eq '^TELEGRAM_BOT_TOKEN=.+$' .env || ! grep -Eq '^TELEGRAM_ALLOWED_USER_IDS=.+$' .env; then
   echo 'Set TELEGRAM_BOT_TOKEN and TELEGRAM_ALLOWED_USER_IDS in .env.'; exit 1
 fi
+if [[ ! -f .private/learners.json ]]; then
+  echo 'Create .private/learners.json using docs/learners.md before deploying (use {} for legacy German-only configuration).'; exit 1
+fi
 # Build executes tests before replacing the existing container.
 docker compose build trainer
 docker compose up -d --no-build trainer
