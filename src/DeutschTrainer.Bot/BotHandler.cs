@@ -21,9 +21,9 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
     // Remove the legacy reply keyboard explicitly; the native slash menu stays available.
     internal static Task<Message> SendMenu(TelegramBotClient bot, long id, CancellationToken ct, bool help = false, LearnerProfile? profile = null) =>
         bot.SendMessage(id, profile?.CourseId == "en-fa"
-            ? "🇬🇧 آموزش انگلیسی\n/review — تمرین\n/progress — پیشرفت\n/settings — تنظیمات\n/mode — روش یادگیری\n/sample — نمونه برای ChatGPT\n/import — افزودن درس\n/export — دریافت پیشرفت\n/stop — توقف\n/reminder HH:mm|off — یادآور\n/timezone Asia/Tehran — منطقهٔ زمانی\n/whoami — شناسه"
+            ? "🇬🇧 آموزش انگلیسی\n/review — تمرین\n/progress — پیشرفت\n/settings — تنظیمات\n/mode — روش یادگیری\n/again — تمرین دوبارهٔ کارت‌های امروز\n/sample — نمونه برای ChatGPT\n/import — افزودن درس\n/export — دریافت پیشرفت\n/stop — توقف\n/reminder HH:mm|off — یادآور\n/timezone Asia/Tehran — منطقهٔ زمانی\n/whoami — شناسه"
             : help
-            ? "🇩🇪 Deutsch Trainer\n/review — start or resume\n/progress — learning progress\n/mode — learning type\n/settings — preferences and audio speed\n/sample — download lesson template\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
+            ? "🇩🇪 Deutsch Trainer\n/review — start or resume\n/progress — learning progress\n/mode — learning type\n/settings — preferences and audio speed\n/again — repeat today’s cards\n/sample — download lesson template\n/import — send lesson JSON\n/export — progress JSON\n/stop — pause\n/whoami — your ID"
             : "🇩🇪 Deutsch Trainer · Use /review, /progress or /settings.",
             replyMarkup: new ReplyKeyboardRemove(), cancellationToken: ct);
     private static InlineKeyboardMarkup DashboardKeys(int days) => new(new[]
@@ -61,9 +61,10 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             if (!cfg.Allowed.Contains(q.From.Id) || q.Message?.Chat.Type != ChatType.Private) { await bot.AnswerCallbackQuery(q.Id, "Private bot.", cancellationToken: ct); return; }
             var u = await study.GetLearner(q.From.Id, cfg.Zone, cfg.Reminder, ct);
             // A start/resume action is not tied to a previous flashcard token.
-            if (q.Data == "review")
+            if (q.Data is "review" or "review_again")
             {
                 await bot.AnswerCallbackQuery(q.Id, cancellationToken: ct);
+                if (q.Data == "review_again") await study.ReviewAgain(u, ct);
                 var existing = await db.PromptMessages.FindAsync([u.Id], ct);
                 // Reuse a tracked completion/paused message; a menu button starts a fresh visible card.
                 await Next(u, ct, fresh: existing?.MessageId != q.Message!.Id);
@@ -205,6 +206,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
             case "/menu":
                 await SendMenu(bot, id, ct, help: true, profile: cfg.Profile(id)); break;
             // An explicit /review always brings the active card into view, even after a restart.
+            case "/again": await study.ReviewAgain(user, ct); await Next(user, ct, fresh: true); break;
             case "/review": await Next(user, ct, fresh: true); break;
             case "/stop": Study.Clear(user); await db.SaveChangesAsync(ct); await PresentText(id, L("⏸ Paused. /review to resume."), ReviewButton(), ct); break;
             case "/mode":
@@ -331,7 +333,7 @@ public sealed class BotHandler(TelegramBotClient bot, Settings cfg, TrainerDb db
         var c = await study.Next(u, cfg.Sentences, cfg.Words, ct);
         if (c == null)
         {
-            await PresentText(u.Id, L("✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due."), ReviewButton(), ct, fresh);
+            await PresentText(u.Id, L("✅ All available reviews and today's new-card allowance are complete.\nUse /stats or come back when more are due."), new InlineKeyboardMarkup(new[] { new[] { InlineKeyboardButton.WithCallbackData(L("🔁 Review again"), "review_again") } }), ct, fresh);
             return;
         }
         await Present(u, c, await study.SlowAudio(u, ct), ct, fresh: fresh);

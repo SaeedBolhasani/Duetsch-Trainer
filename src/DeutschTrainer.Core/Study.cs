@@ -105,6 +105,23 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
         u.ActiveCardId = card.Id; u.PromptToken = Guid.NewGuid().ToString("N"); u.Revealed = false;
         await db.SaveChangesAsync(ct); return card;
     }
+    public async Task<int> ReviewAgain(Learner u, CancellationToken ct)
+    {
+        if (u.CourseId != db.CourseScope || (db.LearnerScope != null && db.LearnerScope != u.Id))
+            throw new InvalidOperationException("Learner scope mismatch.");
+        string day = LocalDate(u, Now);
+        var ids = await db.Reviews.Where(r => r.LearnerId == u.Id && r.LocalDate == day)
+            .Select(r => r.CardId).Distinct().OrderBy(x => x).ToListAsync(ct);
+        var pending = await db.RetryCards.Where(r => r.LearnerId == u.Id).ToListAsync(ct);
+        long order = pending.Select(r => r.QueueOrder).DefaultIfEmpty(0).Max();
+        foreach (var id in ids)
+            if (id != u.ActiveCardId && !pending.Any(r => r.CardId == id))
+                db.RetryCards.Add(new RetryCard { LearnerId = u.Id, CardId = id, Practice = true,
+                    QueueOrder = ++order, Mode = u.PreferredMode ?? Exercise.Reading });
+        await db.SaveChangesAsync(ct);
+        return ids.Count;
+    }
+
     public async Task<Progress?> Rate(Learner u, string token, Rating rating, CancellationToken ct)
     {
         if (u.PromptToken != token || u.ActiveCardId == null || !u.Revealed || await db.Reviews.AnyAsync(r => r.Id == token, ct)) return null;
@@ -123,6 +140,18 @@ public sealed class Study(TrainerDb db, TimeProvider clock)
             if (other.CardId != cardId && other.Remaining > 0) other.Remaining--;
 
         bool needsRetry = rating is Rating.Again or Rating.Hard;
+        // Optional same-day practice never changes FSRS or review statistics.
+        if (retry is { Practice: true })
+        {
+            if (needsRetry)
+            {
+                retry.Remaining = rating == Rating.Again ? 2 : 5;
+                retry.QueueOrder = pending.Select(r => r.QueueOrder).DefaultIfEmpty(0L).Max() + 1;
+                retry.Mode = u.ActiveMode;
+            }
+            else db.RetryCards.Remove(retry);
+            Clear(u); await db.SaveChangesAsync(ct); return p;
+        }
         if (retry == null)
         {
             if (p == null)

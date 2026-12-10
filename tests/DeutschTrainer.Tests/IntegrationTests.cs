@@ -16,6 +16,49 @@ public sealed class IntegrationTests : IAsyncLifetime
     private static MemoryStream Stream(Lesson lesson) => new(JsonSerializer.SerializeToUtf8Bytes(lesson, Lessons.Json));
     private static async Task Import(TrainerDb db, Lesson lesson) { using var input = Stream(lesson); await Lessons.ImportAsync(db, input); }
     [Fact]
+    public async Task TodaysCardsCanBeRepeatedAcrossRestartsWithoutChangingSchedules()
+    {
+        string snapshot;
+        await using (var db = new TrainerDb(Options))
+        {
+            await Import(db, Sample());
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(123, "UTC", 1080, default);
+            while (await study.Next(u, 10, 5, default) != null)
+            {
+                u.Revealed = true;
+                await study.Rate(u, u.PromptToken!, Rating.Good, default);
+            }
+            snapshot = JsonSerializer.Serialize(await db.Progress.OrderBy(p => p.CardId).ToListAsync());
+            Assert.Equal(3, await study.ReviewAgain(u, default));
+        }
+        for (int round = 0; round < 2; round++)
+        {
+            await using var db = new TrainerDb(Options);
+            var study = new Study(db, clock);
+            var u = await study.GetLearner(123, "UTC", 1080, default);
+            if (round > 0) Assert.Equal(3, await study.ReviewAgain(u, default));
+            int count = 0;
+            while (await study.Next(u, 10, 5, default) != null)
+            {
+                u.Revealed = true;
+                var token = u.PromptToken!;
+                await study.Rate(u, token, count++ == 0 ? Rating.Again : Rating.Good, default);
+                Assert.Null(await study.Rate(u, token, Rating.Good, default));
+                Assert.True(count < 8);
+            }
+            Assert.Equal(4, count);
+            Assert.Equal(3, await db.Reviews.CountAsync());
+            Assert.Equal(snapshot, JsonSerializer.Serialize(await db.Progress.OrderBy(p => p.CardId).ToListAsync()));
+        }
+        clock.Now = clock.Now.AddDays(1);
+        await using (var db = new TrainerDb(Options))
+        {
+            var study = new Study(db, clock);
+            Assert.Equal(0, await study.ReviewAgain(await study.GetLearner(123, "UTC", 1080, default), default));
+        }
+    }
+    [Fact]
     public async Task ImportIsIdempotentAndRejectsIdentityChanges()
     {
         await using var db = new TrainerDb(Options); var lesson = Sample();

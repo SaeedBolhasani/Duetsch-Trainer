@@ -12,6 +12,7 @@ public static class CourseMigration
         await db.Database.OpenConnectionAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         foreach (var (table, column, definition) in new[] {
+            ("RetryCards", "Practice", "INTEGER NOT NULL DEFAULT 0"),
             ("Cards", "CourseId", "TEXT NOT NULL DEFAULT 'de-en'"),
             ("Cards", "OwnerId", "INTEGER NOT NULL DEFAULT 0"),
             ("Learners", "CourseId", "TEXT NOT NULL DEFAULT 'de-en'"),

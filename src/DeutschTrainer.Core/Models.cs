@@ -83,6 +83,7 @@ public sealed class RetryCard
 {
     public long LearnerId { get; set; }
     public string CardId { get; set; } = "";
+    public bool Practice { get; set; }
     public int Remaining { get; set; }
     public long QueueOrder { get; set; }
     public Exercise Mode { get; set; }
@@ -126,7 +127,7 @@ public sealed class TrainerDb(DbContextOptions<TrainerDb> options) : DbContext(o
     // without touching their saved lessons, progress, history or audio cache.
     public Task EnsureRetrySchemaAsync(CancellationToken ct = default) =>
         Database.ExecuteSqlRawAsync(
-            "CREATE TABLE IF NOT EXISTS RetryCards (LearnerId INTEGER NOT NULL, CardId TEXT NOT NULL, Remaining INTEGER NOT NULL, QueueOrder INTEGER NOT NULL, Mode INTEGER NOT NULL, PRIMARY KEY (LearnerId, CardId), FOREIGN KEY (LearnerId, CardId) REFERENCES Progress (LearnerId, CardId) ON DELETE CASCADE);", ct);
+            "CREATE TABLE IF NOT EXISTS RetryCards (LearnerId INTEGER NOT NULL, CardId TEXT NOT NULL, Practice INTEGER NOT NULL DEFAULT 0, Remaining INTEGER NOT NULL, QueueOrder INTEGER NOT NULL, Mode INTEGER NOT NULL, PRIMARY KEY (LearnerId, CardId), FOREIGN KEY (LearnerId, CardId) REFERENCES Progress (LearnerId, CardId) ON DELETE CASCADE);", ct);
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Card>().HasQueryFilter(c => c.CourseId == CourseScope &&

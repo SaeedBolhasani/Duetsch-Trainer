@@ -18,6 +18,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
         {
             var db = scope.ServiceProvider.GetRequiredService<TrainerDb>();
             await db.Database.EnsureCreatedAsync(ct);
+            await db.EnsureRetrySchemaAsync(ct);
             await db.UpgradeCourses(ct);
             foreach (var existing in await db.Learners.AsNoTracking().ToListAsync(ct))
                 if (config.Allowed.Contains(existing.Id) && existing.CourseId != config.Profile(existing.Id).CourseId)
@@ -66,7 +67,7 @@ public sealed class TrainerWorker(IServiceScopeFactory scopes, TelegramBotClient
         {
             await bot.SetMyCommands(new BotCommand[]
             {
-                new("start", "Open the main menu"), new("review", "Start or resume review"),
+                new("again", "Repeat today’s cards"), new("start", "Open the main menu"), new("review", "Start or resume review"),
                 new("progress", "Learning progress and charts"), new("settings", "Preferences and audio speed"),
                 new("mode", "Choose learning type"), new("stop", "Pause current review"),
                 new("menu", "Open the main menu"), new("reminder", "Set daily reminder"),

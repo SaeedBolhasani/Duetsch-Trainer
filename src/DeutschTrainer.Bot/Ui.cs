@@ -6,7 +6,7 @@ namespace DeutschTrainer.Bot;
 public static class Ui
 {
     public static readonly BotCommand[] PersianCommands = [
-        new("start", "شروع و راهنما"), new("review", "شروع یا ادامهٔ مرور"),
+        new("again", "تمرین دوبارهٔ کارت‌های امروز"), new("start", "شروع و راهنما"), new("review", "شروع یا ادامهٔ مرور"),
         new("progress", "پیشرفت یادگیری"), new("settings", "تنظیمات و سرعت صدا"),
         new("mode", "روش یادگیری"), new("sample", "دریافت نمونه برای ChatGPT"),
         new("import", "افزودن درس JSON"), new("export", "دریافت پیشرفت"),
@@ -43,6 +43,7 @@ public static class Ui
         ["⚠ Audio unavailable. Tap Retry audio."] = "⚠ صدا در دسترس نیست؛ تلاش دوبارهٔ صدا را بزن.",
         ["🔊 Retry audio"] = "🔊 تلاش دوبارهٔ صدا", ["‹ Back to card"] = "‹ بازگشت به کارت",
         ["📋 Full notes"] = "📋 توضیحات کامل", ["Reveal answer"] = "نمایش پاسخ",
+        ["🔁 Review again"] = "🔁 تمرین دوباره",
         ["Again"] = "یادم نبود", ["Hard"] = "سخت بود", ["Good"] = "یادم بود", ["Easy"] = "آسان بود",
         ["▶ Review"] = "▶ تمرین", ["‹ Back"] = "‹ بازگشت",
         ["Learning type ›"] = "روش یادگیری ›", ["Mixed"] = "ترکیبی", ["Reading"] = "خواندن",

@@ -143,3 +143,6 @@ The English/Persian seed has **504 original curated words**, not the textbook *5
 `/sample` sends a course-specific schema-v2 template and ChatGPT instructions; it is also sent during first onboarding. Download [English/Persian sample JSON](samples/sample-en-fa.json), [German/English sample JSON](samples/sample-de-en.json), and [Persian ChatGPT instructions](samples/chatgpt-fa.md). Schema v1 German files remain accepted for German learners only. Schema v2 uses `targetText` and explicit `courseId`; the internal `German` database column is retained for migration compatibility.
 
 New Telegram uploads are private to the importing learner; bundled seed content is shared only within its course. External lesson/card IDs are namespaced internally by course and owner. Exports contain only the requesting learner's visible course content, reviews, retries and progress. Identity-changing reimports require new card IDs.
+
+
+Use `/again`, or tap **Review again** after completing the queue, to repeat cards reviewed on your current local date as many times as desired. This practice survives restarts, stays within your learner/course, and does not change FSRS schedules or inflate review statistics. Again/Hard cards remain in the practice queue until recalled.
